@@ -6,7 +6,12 @@ It's made for type designers who are starting out and can't pay for expensive fo
 
 ## What it does
 
-- **Upload letters as SVGs**, one at a time with a guided "Next up" queue, or a whole folder at once (`A.svg`, `a-lower.svg`, `uni0041.svg`, `exclam.svg`…)
+- **Bring your letters in any way you work:**
+  - **SVG files**, one at a time with a guided "Next up" queue, or a whole folder at once (`A.svg`, `a-lower.svg`, `uni0041.svg`, `exclam.svg`…)
+  - **PNG / JPG images** of single letters, traced into smooth vector outlines automatically
+  - **A hand-drawn template**: download a printable PDF grid, draw on paper or in Procreate, then upload a photo or scan. Type Play finds the page, straightens it, cuts out every box and traces each letter onto the right baseline
+  - **Font files (OTF, TTF, WOFF)**, for example a font made in Calligraphr, with metrics, names and kerning brought in
+- **Vector mode**: edit every point, handle and curve of any letter, add or delete points, switch corners and smooth curves, draw new shapes with the pen, flip, and set spacing, all with undo
 - **Prepares your outlines for a font automatically**: flips SVG coordinates into font coordinates, fixes outline directions so holes in letters work, scales every letter to one size and sets one shared baseline
 - **Checks your files** for strokes, live text and pasted images, the usual reasons SVG-to-font tools fail
 - **Spacing and kerning** with a live preview in your real font
