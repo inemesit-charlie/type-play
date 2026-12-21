@@ -1,0 +1,1938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Type Play: Free SVG to Font Maker</title>
+<meta name="description" content="Type Play turns your SVG letters into real OTF, TTF, WOFF and variable fonts, free, right in your browser. No licences, no subscriptions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working tool for type designers — calm, exact, confident, no fluff.
+   IDEA: a type foundry proof sheet: glyph cells with guide lines, proofing-red marks.
+   PICTURE: the big glyph cell where your next letter lands, drawn with real metric lines.
+   COLOUR and TYPE: paper white + ink black + proofing red; Archivo, wide for display, normal for UI.
+   LAYOUT: top bar, tab rail, live type band, work area; one column under 600px. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#121212);--ink:light-dark(#151515,#f0eee9);--mute:light-dark(#6b6a66,#9d9b95);
+  --line:light-dark(#e3e1dc,#2c2b29);--cell:light-dark(#f4f3f0,#1b1b1a);--cell2:light-dark(#ebe9e4,#232321);
+  --red:light-dark(#e2341d,#ff5a3f);--redsoft:light-dark(#fde9e5,#3a1d17);--guide:light-dark(#d9d6cf,#3b3a37);
+  --ok:light-dark(#1d7a46,#4cc282);--warn:light-dark(#a35a00,#f0a640);--band:#121212;--bandink:#f4f2ec;
+  --live:sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.top{display:flex;align-items:center;gap:12px;padding:12px max(3vw,16px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{display:flex;align-items:baseline;gap:10px;margin-right:auto}
+.logo b{font-size:28px;font-weight:850;font-stretch:125%;letter-spacing:-.02em;line-height:1}
+.logo b i{font-style:normal;color:var(--red)}
+.logo span{color:var(--mute);font-size:14px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.pri:hover{filter:brightness(1.07)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.tabs{display:flex;gap:4px;padding:0 max(3vw,16px);border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{flex:none;border:0;background:none;padding:14px 12px;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;white-space:nowrap;min-height:44px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
+.live{background:var(--band);color:var(--bandink);padding:18px max(3vw,16px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center}
+.live input[type=text]{width:100%;background:transparent;border:0;color:inherit;font-family:var(--live),sans-serif;font-size:var(--lsz,56px);line-height:1.15;padding:4px 0;outline:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-kerning:normal}
+.live .ctl{display:flex;flex-direction:column;gap:6px;align-items:flex-end;font-size:13px;color:#a9a69f}
+.live input[type=range]{width:140px;accent-color:var(--red)}
+main{padding:clamp(20px,3vw,40px) max(3vw,16px) 80px;max-width:1400px;margin:0 auto}
+h2{font-size:clamp(28px,3.2vw,40px);font-weight:800;font-stretch:112%;line-height:1.05;margin:0 0 8px;text-wrap:balance;letter-spacing:-.01em}
+h3{font-size:19px;margin:0;font-weight:700}
+.lede{color:var(--mute);max-width:68ch;margin:0 0 24px}
+.view[hidden]{display:none}
+/* guided upload */
+.guide{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:stretch;margin-bottom:36px}
+.drop{position:relative;border-radius:18px;background:var(--cell);border:2px dashed var(--guide);min-height:380px;display:flex;flex-direction:column;overflow:hidden;transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--red);background:var(--redsoft)}
+.drop .art{flex:1;position:relative;min-height:280px}
+.drop .art svg{position:absolute;inset:0;width:100%;height:100%}
+.drop .bar{display:flex;gap:10px;align-items:center;padding:14px 16px;border-top:1px solid var(--line);flex-wrap:wrap;background:var(--bg)}
+.drop .bar .who{margin-right:auto;min-width:0}
+.drop .bar .who b{display:block;font-size:20px;font-weight:750;line-height:1.2}
+.drop .bar .who span{font-size:13px;color:var(--mute)}
+.side{display:flex;flex-direction:column;gap:18px}
+.prog{display:grid;gap:10px}
+.foot{border-top:1px solid var(--line);padding:28px max(3vw,16px) 40px;color:var(--mute);font-size:15px;max-width:1400px;margin:0 auto}.foot b{color:var(--ink);font-stretch:125%;font-weight:850}.foot i{font-style:normal;color:var(--red)}
+#newBtn.armed{background:var(--red);border-color:var(--red);color:#fff}
+.vgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+.vstage{background:var(--band);color:var(--bandink);border-radius:18px;padding:clamp(18px,3vw,32px);display:flex;flex-direction:column;gap:14px;min-height:420px}
+.vprev{flex:1;font-family:var(--vfont),sans-serif;font-variation-settings:var(--vfs,normal);font-size:clamp(40px,8vw,120px);line-height:1.1;outline:none;overflow-wrap:break-word;min-height:2.4em;font-kerning:normal;font-optical-sizing:none}
+.vfoot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:#a9a69f}
+.vcss{font-variant-numeric:tabular-nums}
+.vstage .chip{background:transparent;color:var(--bandink);border-color:#3a3936}
+.vstage .chip:hover{border-color:var(--bandink)}
+.ax{padding:10px 0;border-top:1px solid var(--line)}
+.ax .row{display:flex;align-items:center;gap:10px}
+.ax label{flex:1;font-weight:600;display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.ax label input{width:20px;height:20px;accent-color:var(--red)}
+.ax .axn{width:5.5em;min-height:40px;text-align:right}
+.ax input[type=range]{width:100%;accent-color:var(--red)}
+.ax.off input[type=range],.ax.off .axn{opacity:.35}
+.ax small{color:var(--mute);font-weight:400;font-size:12px}
+.vhow{margin:0;padding-left:18px;font-size:15px}.vhow li{margin:6px 0}
+@media(max-width:900px){.vgrid{grid-template-columns:minmax(0,1fr)}}
+.casebox{display:grid;gap:8px;justify-items:start}.casebox .hint{font-size:13px;color:var(--mute);margin:0}
+.prow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.meter{height:8px;border-radius:8px;background:var(--cell2);overflow:hidden;display:flex}
+.meter i{display:block;height:100%;background:var(--ink)}
+.meter i.a{background:var(--red);opacity:.6}
+.tips{border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-size:15px}
+.tips ul{margin:8px 0 0;padding-left:18px}.tips li{margin:4px 0}
+.tips code{background:var(--cell);padding:1px 6px;border-radius:5px;font-size:14px}
+.gridhead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:8px 0 18px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;padding:0 14px;min-height:40px;font-weight:600;font-size:14px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.addc{display:flex;gap:6px;margin-left:auto}
+.addc input{width:9em}
+input.f,select.f,textarea.f{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px;font-size:16px;width:100%}
+textarea.f{min-height:120px;resize:vertical}
+.sect{margin:26px 0 10px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.sect small{color:var(--mute);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.tile{position:relative;aspect-ratio:1/1.12;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0;display:flex;flex-direction:column;overflow:hidden}
+.tile:hover{border-color:var(--ink)}
+.tile.sel{outline:2px solid var(--red);outline-offset:1px}
+.tile svg{flex:1;width:100%}
+.tile .gh{flex:1;display:grid;place-items:center;font-size:34px;color:var(--guide);font-family:system-ui,sans-serif}
+.tile .lb{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);padding:2px 6px 4px;font-variant-numeric:tabular-nums}
+.tile.up{background:var(--bg)}
+.tile.auto{background:var(--cell)}
+.tile .bd{position:absolute;top:5px;right:5px;font-size:10px;font-weight:700;padding:1px 5px;border-radius:5px;background:var(--red);color:#fff}
+.tile .bd.w{background:var(--warn)}
+.tile.dropt{border-color:var(--red);background:var(--redsoft)}
+/* forms & panels */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px;align-items:start}
+.card{border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h3{margin-bottom:12px}
+.fld{display:grid;gap:6px;margin-bottom:14px}
+.fld label,.lab{font-size:14px;font-weight:600}
+.fld .hint{font-size:13px;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-bottom:24px}
+.mode{text-align:left;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.mode b{display:block;font-size:17px;margin-bottom:4px}
+.mode span{font-size:14px;color:var(--mute)}
+.mode[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.proof{background:var(--cell);border-radius:14px;position:relative;min-height:300px}
+.proof svg{position:absolute;inset:0;width:100%;height:100%}
+.sw{display:flex;align-items:flex-start;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.sw:first-child{border-top:0}
+.sw .t{flex:1}
+.sw .t b{display:block}
+.sw .t span{font-size:14px;color:var(--mute)}
+.tog{appearance:none;width:48px;height:28px;border-radius:28px;background:var(--cell2);position:relative;flex:none;margin-top:2px;cursor:pointer;border:1px solid var(--line)}
+.tog::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--bg);box-shadow:0 1px 2px #0004;transition:left .15s}
+.tog:checked{background:var(--red);border-color:var(--red)}.tog:checked::after{left:23px}
+.tog:disabled{opacity:.5}
+.langstat{font-size:13px;color:var(--mute);margin-top:4px;font-variant-numeric:tabular-nums}
+.langstat em{font-style:normal;color:var(--ink);font-weight:600}
+.kt{width:100%;border-collapse:collapse}
+.kt td,.kt th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+.kt th{font-size:13px;color:var(--mute);font-weight:600}
+.kt input{min-height:40px;width:4.5em;text-align:center}
+.kt .pv{font-family:var(--live),sans-serif;font-size:34px;line-height:1;white-space:nowrap;font-kerning:normal}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 16px}
+.chip{border:1px solid var(--line);border-radius:20px;background:var(--bg);padding:6px 12px;font-size:14px;min-height:36px}
+.chip:hover{border-color:var(--ink)}
+.tester{font-family:var(--live),sans-serif;font-size:var(--tsz,48px);line-height:var(--tlh,1.25);width:100%;border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--bg);min-height:220px;resize:vertical;font-kerning:normal}
+.wf div{font-family:var(--live),sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--line);padding:6px 0;line-height:1.2;font-kerning:normal}
+.wf small{font-family:Archivo,sans-serif;font-size:12px;color:var(--mute);display:inline-block;width:3.5em}
+.charmap{font-family:var(--live),sans-serif;font-size:34px;line-height:1.4;word-break:break-all;letter-spacing:.08em}
+.check{list-style:none;padding:0;margin:0}
+.check li{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.check li:first-child{border-top:0}
+.check .ic{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;margin-top:1px}
+.ic.ok{background:var(--ok)}.ic.warn{background:var(--warn)}.ic.bad{background:var(--red)}
+.pack{list-style:none;padding:0;margin:8px 0 18px;font-size:15px}
+.pack li{padding:6px 0;border-top:1px dashed var(--line);display:flex;justify-content:space-between;gap:12px}
+.pack li span{color:var(--mute);font-size:13px;text-align:right}
+.big-actions{display:flex;gap:10px;flex-wrap:wrap}
+/* drawer */
+.scrim{position:fixed;inset:0;background:#0006;z-index:20}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);background:var(--bg);z-index:21;border-left:1px solid var(--line);display:flex;flex-direction:column;box-shadow:-12px 0 40px #0003}
+.drawer[hidden],.scrim[hidden]{display:none}
+.dhead{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dhead b{font-size:20px;margin-right:auto}
+.dbody{overflow:auto;padding:16px;flex:1}
+.dproof{background:var(--cell);border-radius:14px;aspect-ratio:1/1;position:relative;margin-bottom:14px}
+.dproof svg{position:absolute;inset:0;width:100%;height:100%}
+.note{font-size:14px;padding:10px 12px;border-radius:10px;background:var(--cell);margin-bottom:12px}
+.note.w{background:var(--redsoft)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-size:15px;z-index:40;max-width:min(560px,92vw);box-shadow:0 8px 30px #0004}
+.toast[hidden]{display:none}
+#svgHost{position:absolute;left:-10000px;top:0;width:10px;height:10px;overflow:hidden;opacity:0;pointer-events:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:900px){.guide{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.live{grid-template-columns:minmax(0,1fr)}.live .ctl{align-items:flex-start}.logo span{display:none}.top .btn .tx{display:none}.addc{margin-left:0;width:100%}.addc input{flex:1;width:auto}.grid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}.two{grid-template-columns:minmax(0,1fr)}.drop{min-height:320px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo"><b>Type Play<i>.</i></b><span>Free font maker. No licences, no subscriptions.</span></div>
+  <button class="btn sm" id="newBtn" title="Start a new font from scratch"><span class="tx">New font</span><span aria-hidden="true">＋</span></button>
+  <button class="btn sm" id="undoBtn" title="Undo (Ctrl/Cmd+Z)" disabled>↶ <span class="tx">Undo</span></button>
+  <button class="btn sm" id="openBtn" title="Open a saved project"><span class="tx">Open project</span><span aria-hidden="true">⇪</span></button>
+  <button class="btn sm" id="saveBtn" title="Save the project as a file to continue later"><span class="tx">Save project</span><span aria-hidden="true">⇩</span></button>
+  <button class="btn pri" id="exportTop">Export font pack</button>
+</header>
+<nav class="tabs" role="tablist" id="tabs">
+  <button role="tab" data-v="glyphs" aria-selected="true">1 · Glyphs</button>
+  <button role="tab" data-v="fit">2 · Fit &amp; metrics</button>
+  <button role="tab" data-v="spacing">3 · Spacing &amp; kerning</button>
+  <button role="tab" data-v="langs">4 · Languages</button>
+  <button role="tab" data-v="variable">5 · Variable</button>
+  <button role="tab" data-v="test">6 · Test drive</button>
+  <button role="tab" data-v="export">7 · Export</button>
+</nav>
+<section class="live" aria-label="Live preview in your font">
+  <input type="text" id="liveText" value="Handgloves &amp; Quirky Fonts 2026" aria-label="Type to preview your font" spellcheck="false">
+  <div class="ctl"><span id="liveStatus">Upload a letter to start your font</span><input type="range" id="liveSize" min="20" max="140" value="56" aria-label="Preview size"></div>
+</section>
+<main>
+  <!-- GLYPHS -->
+  <section class="view" id="v-glyphs">
+    <div class="guide">
+      <div class="drop" id="drop">
+        <div class="art" id="dropArt"></div>
+        <div class="bar">
+          <div class="who"><b id="nextName">Next up: A</b><span id="nextHint">Drop an SVG here, or choose one</span></div>
+          <button class="btn sm" id="prevSlot" aria-label="Previous letter">←</button>
+          <button class="btn sm" id="skipSlot">Skip</button>
+          <button class="btn pri" id="pickBtn">Choose SVG</button>
+        </div>
+      </div>
+      <div class="side">
+        <div>
+          <h2>Upload your letters</h2>
+          <p class="lede" style="margin-bottom:0">Upload one SVG per character. Type Play moves to the next letter after each one. You can also drop a whole folder of files at once: files named <code>A.svg</code>, <code>a-lower.svg</code>, <code>uni0041.svg</code> or <code>exclam.svg</code> go into the right slot automatically.</p>
+        </div>
+        <div class="casebox"><span class="lab" id="caseLab">Letter case</span><div class="seg" role="group" aria-labelledby="caseLab" id="caseSeg"><button data-case="both" aria-pressed="true">Upper &amp; lowercase</button><button data-case="upper" aria-pressed="false">Capitals only</button></div><p class="hint" id="caseHint"></p></div>
+        <div class="prog" id="progress"></div>
+        <div class="tips"><b>Before you export from Illustrator, Figma or Inkscape</b>
+          <ul>
+            <li>Turn strokes into shapes (Outline Stroke / Outline Stroke / Stroke to Path). Fonts can only use filled shapes.</li>
+            <li>Turn any text into outlines, and use vector shapes only, no pasted images.</li>
+            <li>Export all letters at the same scale. Type Play works out baselines and sizes from your <code>H</code> or <code>x</code>.</li>
+          </ul></div>
+      </div>
+    </div>
+    <div class="gridhead">
+      <div class="seg" role="group" aria-label="Filter glyphs" id="filterSeg">
+        <button data-f="all" aria-pressed="true">All</button><button data-f="missing" aria-pressed="false">Missing</button><button data-f="up" aria-pressed="false">Uploaded</button><button data-f="auto" aria-pressed="false">Auto-built</button>
+      </div>
+      <form class="addc" id="addForm"><input class="f" id="addChar" placeholder="Add a character" aria-label="Add any character, e.g. ₦ or ß" maxlength="8"><button class="btn sm" type="submit">Add</button></form>
+    </div>
+    <div id="sections"></div>
+  </section>
+
+  <!-- FIT -->
+  <section class="view" id="v-fit" hidden>
+    <h2>How your drawings sit in the font</h2>
+    <p class="lede">A font needs every letter on one shared baseline, at one shared scale. Choose how Type Play reads your SVGs, then fine-tune the guide lines. The proof updates as you type.</p>
+    <div class="modes" id="modes">
+      <button class="mode" data-m="smart"><b>Smart (recommended)</b><span>Measures your H (or x) to find the scale, then sits each letter on the baseline. Works with files cropped tight to the letter.</span></button>
+      <button class="mode" data-m="fit"><b>Fit to guides</b><span>Scales each letter so it fills its guide exactly: capitals to cap height, lowercase to x-height. Use this if your files came out at different sizes.</span></button>
+      <button class="mode" data-m="artboard"><b>Artboard = font box</b><span>Each SVG's artboard is the full letter box (ascender to descender), with the baseline and spacing already drawn. Type Play keeps your layout exactly.</span></button>
+    </div>
+    <div class="cols">
+      <div class="card"><h3>Vertical metrics <small style="color:var(--mute);font-weight:400">(units of 1000)</small></h3>
+        <div class="two">
+          <div class="fld"><label for="m-asc">Ascender</label><input class="f" type="number" id="m-asc" data-m="asc"><span class="hint">Height of b, d, h, k, l</span></div>
+          <div class="fld"><label for="m-cap">Cap height</label><input class="f" type="number" id="m-cap" data-m="cap"><span class="hint">Top of flat capitals like H</span></div>
+          <div class="fld"><label for="m-x">x-height</label><input class="f" type="number" id="m-x" data-m="x"><span class="hint">Top of x, n, o</span></div>
+          <div class="fld"><label for="m-desc">Descender</label><input class="f" type="number" id="m-desc" data-m="desc"><span class="hint">Bottom of g, p, y (negative)</span></div>
+          <div class="fld"><label for="m-gap">Extra line spacing</label><input class="f" type="number" id="m-gap" data-m="gap"><span class="hint">Added between lines of text</span></div>
+          <div class="fld"><label for="m-scale">Overall size %</label><input class="f" type="number" id="m-scale" data-m="scale"><span class="hint">Grow or shrink every letter</span></div>
+        </div>
+        <div class="sw"><div class="t"><b>Correct overshoot on round letters</b><span>Lets O, o, S, 0 and similar dip slightly below the baseline and above the guide, as they do in professional fonts.</span></div><input type="checkbox" class="tog" id="m-overshoot" aria-label="Overshoot correction"></div>
+      </div>
+      <div class="card" style="padding:12px"><div class="proof" id="fitProof" style="min-height:360px"></div></div>
+    </div>
+  </section>
+
+  <!-- SPACING -->
+  <section class="view" id="v-spacing" hidden>
+    <h2>Spacing and kerning</h2>
+    <p class="lede">Side bearings are the empty space to the left and right of each letter. Kerning fixes specific pairs that look too far apart, like AV or To. To change one letter's spacing on its own, click it on the Glyphs tab.</p>
+    <div class="cols">
+      <div class="card"><h3>Default spacing</h3>
+        <div class="two">
+          <div class="fld"><label for="m-lsb">Left side bearing</label><input class="f" type="number" id="m-lsb" data-m="lsb"></div>
+          <div class="fld"><label for="m-rsb">Right side bearing</label><input class="f" type="number" id="m-rsb" data-m="rsb"></div>
+          <div class="fld"><label for="m-space">Word space width</label><input class="f" type="number" id="m-space" data-m="space"></div>
+          <div class="fld"><label for="m-accentGap">Accent gap</label><input class="f" type="number" id="m-accentGap" data-m="accentGap"><span class="hint">Space between a letter and its accent</span></div>
+        </div>
+        <p class="hint" style="font-size:14px;color:var(--mute);margin:0">Spacing check: the spacing looks even when <span style="font-family:var(--live),sans-serif;font-size:20px;color:var(--ink)">HHOHOOH nnonoon</span> has a steady rhythm.</p>
+      </div>
+      <div class="card"><h3>Kerning pairs</h3>
+        <form id="kernForm" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+          <div class="fld" style="margin:0"><label for="kA">Left</label><input class="f" id="kA" maxlength="2" style="width:4.5em;text-align:center"></div>
+          <div class="fld" style="margin:0"><label for="kB">Right</label><input class="f" id="kB" maxlength="2" style="width:4.5em;text-align:center"></div>
+          <div class="fld" style="margin:0"><label for="kV">Adjust</label><input class="f" id="kV" type="number" value="-60" style="width:6em"></div>
+          <button class="btn" type="submit">Add pair</button>
+        </form>
+        <div class="chips" id="kernChips" aria-label="Common pairs"></div>
+        <div class="scroll"><table class="kt"><thead><tr><th>Pair</th><th>Preview</th><th>Adjust</th><th></th></tr></thead><tbody id="kernRows"></tbody></table></div>
+        <p id="kernEmpty" class="hint" style="color:var(--mute);font-size:14px">No pairs yet. Tap a common pair above to start. Negative numbers pull letters closer together.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- LANGS -->
+  <section class="view" id="v-langs" hidden>
+    <h2>Languages and character sets</h2>
+    <p class="lede">Turn on the sets you want your font to cover. If you don't have a multilingual version, you don't have to draw every accented letter: upload the accent marks once (´ ` ˆ ¨ ˜ and the dot below), and Type Play builds letters like é, ñ, ẹ, ọ, ṣ and ệ from your own letters.</p>
+    <div class="cols">
+      <div class="card"><h3>Character sets</h3><div id="setList"></div></div>
+      <div class="card"><h3>Automatic building</h3>
+        <div class="sw"><div class="t"><b>Build accented letters</b><span>Puts your accent marks over or under your base letters. You can replace any result with your own drawing.</span></div><input type="checkbox" class="tog" data-auto="composites" aria-label="Build accented letters"></div>
+        <div class="sw"><div class="t"><b>Reuse look-alike letters</b><span>Greek and Cyrillic letters that look the same as Latin ones (А, В, Е, Ο, Р…) reuse your Latin drawings.</span></div><input type="checkbox" class="tog" data-auto="lookalikes" aria-label="Reuse look-alike letters"></div>
+        <div class="sw"><div class="t"><b>Derive related glyphs</b><span>Dotless ı and ȷ from i and j, curly quotes from your comma, dashes from your hyphen, ɔ and Ɔ from c and C.</span></div><input type="checkbox" class="tog" data-auto="derive" aria-label="Derive related glyphs"></div>
+        <p class="hint" style="font-size:14px;color:var(--mute)">Letters with tone marks on top of a dot below, like ẹ́ or ọ̀ in Yoruba, use combining marks. Type Play adds these automatically once your accents are uploaded.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- VARIABLE -->
+  <section class="view" id="v-variable" hidden>
+    <h2>Make it variable</h2>
+    <p class="lede">A variable font comes with sliders, like Google Sans Flex in Figma. People can set any weight, width, slant, grade, roundness or optical size they like. Type Play builds these from your drawings, so drag each slider to its ends and check the result before you export.</p>
+    <div class="vgrid">
+      <div class="vstage">
+        <div class="vprev" id="varPrev" contenteditable="true" spellcheck="false" aria-label="Variable font preview, type to change">Handgloves</div>
+        <div class="vfoot"><span id="varStatus">Turn on at least one axis</span><span id="varCss" class="vcss"></span></div>
+        <div class="chips" id="varInst" aria-label="Named styles"></div>
+      </div>
+      <div class="card vpanel">
+        <div class="sw" style="padding-top:0"><div class="t"><b>Add a variable font to my font pack</b><span>Exported next to your normal OTF and TTF files.</span></div><input type="checkbox" class="tog" id="varOn" aria-label="Include variable font"></div>
+        <div class="fld"><label for="varFam">Variable font name</label><input class="f" id="varFam"><span class="hint">Keep it different from your normal font's name, so both can be installed at once.</span></div>
+        <div id="varAxes"></div>
+        <button class="btn sm" id="varReset" style="margin-top:12px">Reset sliders</button>
+      </div>
+    </div>
+    <div class="cols" style="margin-top:24px">
+      <div class="card"><h3>How each axis is made</h3><ul class="vhow">
+        <li><b>Weight and Grade</b> thicken or thin every stroke. Grade does this without changing letter widths, so text doesn't reflow.</li>
+        <li><b>Width</b> narrows or widens letters while keeping the strokes at the same thickness.</li>
+        <li><b>Slant</b> leans letters up to 10° to the right.</li>
+        <li><b>Roundness</b> softens every sharp corner, from your original sharp corners at 0 to fully rounded at 100.</li>
+        <li><b>Optical size</b> gives small text a little more weight and looser spacing, so it reads well at small sizes. Figma's "Set optical size automatically" uses it.</li></ul></div>
+      <div class="card"><h3>Good to know</h3><p style="margin:0 0 10px;font-size:15px">The extreme ends are generated from your drawings, not drawn by hand. Very detailed letters or tiny counters can get rough at the heaviest and thinnest weights. If they do, narrow that axis by turning it off, or keep the slider ends as a creative effect.</p><p style="margin:0;font-size:15px;color:var(--mute)">Works in Figma, Adobe apps, Canva, Mac, Windows and every modern browser.</p></div>
+    </div>
+  </section>
+
+  <!-- TEST -->
+  <section class="view" id="v-test" hidden>
+    <h2>Test drive</h2>
+    <p class="lede">This is your real font, rebuilt every time you change something. Type anything below.</p>
+    <div class="chips" id="presets"></div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px;font-size:14px;align-items:center">
+      <label>Size <input type="range" id="tSize" min="12" max="160" value="48" style="accent-color:var(--red);vertical-align:middle"></label>
+      <label>Line height <input type="range" id="tLh" min="0.8" max="2" step="0.05" value="1.25" style="accent-color:var(--red);vertical-align:middle"></label>
+    </div>
+    <textarea class="tester" id="tester" spellcheck="false">The quick brown fox jumps over the lazy dog.
+Sphinx of black quartz, judge my vow!</textarea>
+    <div class="cols" style="margin-top:28px">
+      <div class="card"><h3>Waterfall</h3><div class="wf" id="waterfall"></div></div>
+      <div class="card"><h3>Every glyph in your font</h3><div class="charmap" id="charmap"></div></div>
+    </div>
+  </section>
+
+  <!-- EXPORT -->
+  <section class="view" id="v-export" hidden>
+    <h2>Name it and export</h2>
+    <p class="lede">Type Play builds desktop fonts (OTF and TTF) and a web font (WOFF), and packs them into one zip with a CSS file, a specimen page and your project source.</p>
+    <div class="cols">
+      <div class="card"><h3>Font info</h3>
+        <div class="fld"><label for="i-family">Family name</label><input class="f" id="i-family" data-i="family"></div>
+        <div class="two">
+          <div class="fld"><label for="i-style">Style</label><select class="f" id="i-style" data-i="style"></select></div>
+          <div class="fld"><label for="i-version">Version</label><input class="f" id="i-version" data-i="version"></div>
+        </div>
+        <div class="fld"><label for="i-designer">Designer</label><input class="f" id="i-designer" data-i="designer"></div>
+        <div class="fld"><label for="i-url">Website (optional)</label><input class="f" id="i-url" data-i="url" placeholder="https://"></div>
+        <div class="fld"><label for="i-copyright">Copyright</label><input class="f" id="i-copyright" data-i="copyright"></div>
+        <div class="fld"><label for="i-license">License</label><select class="f" id="i-license" data-i="license">
+          <option value="arr">All rights reserved (commercial / personal)</option>
+          <option value="ofl">SIL Open Font License 1.1 (free &amp; open)</option>
+          <option value="personal">Free for personal use only</option>
+          <option value="custom">Custom text</option></select></div>
+        <div class="fld" id="licWrap" hidden><label for="i-licenseText">License text</label><textarea class="f" id="i-licenseText" data-i="licenseText"></textarea></div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:24px"><h3>Pre-flight check</h3><ul class="check" id="checks"></ul></div>
+        <div class="card"><h3>Your font pack</h3><ul class="pack" id="packList"></ul>
+          <div class="big-actions"><button class="btn pri" id="exportZip">Download font pack (.zip)</button><button class="btn" id="exportTtf">TTF only</button></div>
+          <p class="hint" id="exportNote" style="font-size:13px;color:var(--mute);margin-bottom:0"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot"><b>Type Play<i>.</i></b> is free for everyone, forever. It's made for type designers who are starting out and can't pay for licensing or software subscriptions. Your files never leave your browser, and the fonts you make are 100% yours.</footer>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="Glyph details">
+  <div class="dhead"><b id="dTitle">A</b><button class="btn sm" id="dPrev" aria-label="Previous glyph">←</button><button class="btn sm" id="dNext" aria-label="Next glyph">→</button><button class="btn sm" id="dClose" aria-label="Close">✕</button></div>
+  <div class="dbody" id="dBody"></div>
+</aside>
+<div class="toast" id="toast" role="status" hidden></div>
+<input type="file" id="fileIn" accept=".svg,image/svg+xml" multiple class="sr" tabindex="-1">
+<input type="file" id="projIn" accept=".json,application/json" class="sr" tabindex="-1">
+<div id="svgHost" aria-hidden="true"></div>
+<script>
+/* ===== Type Play font engine: geometry, SVG path parsing, sfnt (TTF/OTF) + WOFF writers, zip ===== */
+const FE = (() => {
+  'use strict';
+  const EPS = 1e-6;
+
+  /* ---------- matrices: [a,b,c,d,e,f]  x' = a x + c y + e ; y' = b x + d y + f ---------- */
+  const I = [1, 0, 0, 1, 0, 0];
+  const mul = (m, n) => [
+    m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1],
+    m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
+    m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
+  const ap = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+
+  /* ---------- SVG path data -> contours  {x0,y0,segs:[{t:'L',x,y}|{t:'C',x1,y1,x2,y2,x,y}]} ---------- */
+  const NUM = /[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/y;
+  function parsePath(d) {
+    d = String(d || '');
+    let i = 0; const n = d.length, out = [];
+    let cur = null, cx = 0, cy = 0, sx = 0, sy = 0, lc = null, lq = null, cmd = null, prevCmd = '';
+    const ws = () => { while (i < n) { const c = d.charCodeAt(i); if (c === 32 || c === 9 || c === 10 || c === 13 || c === 44 || c === 12) i++; else break; } };
+    const num = () => { ws(); NUM.lastIndex = i; const m = NUM.exec(d); if (!m) throw new Error('bad number at ' + i); i = NUM.lastIndex; return parseFloat(m[0]); };
+    const flag = () => { ws(); const c = d[i]; if (c === '0' || c === '1') { i++; return c === '1'; } throw new Error('bad flag'); };
+    const hasNum = () => { ws(); return i < n && '-+.0123456789'.indexOf(d[i]) >= 0; };
+    const ensure = () => { if (!cur) { cur = { x0: cx, y0: cy, segs: [] }; } };
+    const finish = () => { if (cur && cur.segs.length) out.push(cur); cur = null; };
+    const L = (x, y) => { ensure(); cur.segs.push({ t: 'L', x, y }); cx = x; cy = y; };
+    const C = (x1, y1, x2, y2, x, y) => { ensure(); cur.segs.push({ t: 'C', x1, y1, x2, y2, x, y }); cx = x; cy = y; };
+    try {
+      while (true) {
+        ws(); if (i >= n) break;
+        const ch = d[i];
+        if (/[A-Za-z]/.test(ch)) { cmd = ch; i++; }
+        else if (cmd === null) break;
+        else if (!hasNum()) break;
+        const rel = cmd === cmd.toLowerCase(), U = cmd.toUpperCase();
+        let first = true;
+        do {
+          const ox = rel ? cx : 0, oy = rel ? cy : 0;
+          switch (U) {
+            case 'M': {
+              const x = num() + ox, y = num() + oy;
+              if (first) { finish(); cur = { x0: x, y0: y, segs: [] }; cx = sx = x; cy = sy = y; }
+              else L(x, y);
+              break;
+            }
+            case 'L': L(num() + ox, num() + oy); break;
+            case 'H': L(num() + ox, cy); break;
+            case 'V': L(cx, num() + oy); break;
+            case 'C': { const a = num() + ox, b = num() + oy, c2 = num() + ox, d2 = num() + oy, x = num() + ox, y = num() + oy; C(a, b, c2, d2, x, y); lc = [c2, d2]; break; }
+            case 'S': {
+              let a = cx, b = cy; if (lc && (prevCmd === 'C' || prevCmd === 'S')) { a = 2 * cx - lc[0]; b = 2 * cy - lc[1]; }
+              const c2 = num() + ox, d2 = num() + oy, x = num() + ox, y = num() + oy; C(a, b, c2, d2, x, y); lc = [c2, d2]; break;
+            }
+            case 'Q': case 'T': {
+              let qx, qy;
+              if (U === 'Q') { qx = num() + ox; qy = num() + oy; }
+              else { qx = cx; qy = cy; if (lq && (prevCmd === 'Q' || prevCmd === 'T')) { qx = 2 * cx - lq[0]; qy = 2 * cy - lq[1]; } }
+              const x = num() + ox, y = num() + oy, px = cx, py = cy;
+              C(px + 2 / 3 * (qx - px), py + 2 / 3 * (qy - py), x + 2 / 3 * (qx - x), y + 2 / 3 * (qy - y), x, y); lq = [qx, qy]; break;
+            }
+            case 'A': {
+              const rx = num(), ry = num(), rot = num(), fa = flag(), fs = flag(), x = num() + ox, y = num() + oy;
+              for (const s of arcToCubic(cx, cy, rx, ry, rot, fa, fs, x, y)) { if (s.t === 'L') L(s.x, s.y); else C(s.x1, s.y1, s.x2, s.y2, s.x, s.y); }
+              cx = x; cy = y; break;
+            }
+            case 'Z': finish(); cx = sx; cy = sy; break;
+            default: throw new Error('unknown command ' + cmd);
+          }
+          prevCmd = U; first = false;
+          if (U === 'Z') break;
+        } while (hasNum());
+        if (U === 'M') cmd = rel ? 'l' : 'L';
+      }
+    } catch (e) { /* keep what parsed so far, like browsers do */ }
+    finish();
+    return out;
+  }
+
+  function arcToCubic(x1, y1, rx, ry, phi, fa, fs, x2, y2) {
+    if (Math.abs(x1 - x2) < EPS && Math.abs(y1 - y2) < EPS) return [];
+    rx = Math.abs(rx); ry = Math.abs(ry);
+    if (rx < EPS || ry < EPS) return [{ t: 'L', x: x2, y: y2 }];
+    const r = phi * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r);
+    const dx = (x1 - x2) / 2, dy = (y1 - y2) / 2;
+    const x1p = cs * dx + sn * dy, y1p = -sn * dx + cs * dy;
+    const lam = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry);
+    if (lam > 1) { const s = Math.sqrt(lam); rx *= s; ry *= s; }
+    const rx2 = rx * rx, ry2 = ry * ry;
+    let nm = rx2 * ry2 - rx2 * y1p * y1p - ry2 * x1p * x1p; if (nm < 0) nm = 0;
+    const den = rx2 * y1p * y1p + ry2 * x1p * x1p;
+    let coef = den ? Math.sqrt(nm / den) : 0; if (fa === fs) coef = -coef;
+    const cxp = coef * rx * y1p / ry, cyp = -coef * ry * x1p / rx;
+    const ccx = cs * cxp - sn * cyp + (x1 + x2) / 2, ccy = sn * cxp + cs * cyp + (y1 + y2) / 2;
+    const ang = (ux, uy, vx, vy) => Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+    const t1 = ang(1, 0, (x1p - cxp) / rx, (y1p - cyp) / ry);
+    let dt = ang((x1p - cxp) / rx, (y1p - cyp) / ry, (-x1p - cxp) / rx, (-y1p - cyp) / ry);
+    if (!fs && dt > 0) dt -= 2 * Math.PI; else if (fs && dt < 0) dt += 2 * Math.PI;
+    const ns = Math.max(1, Math.ceil(Math.abs(dt) / (Math.PI / 2) - 1e-9)), d = dt / ns, k = 4 / 3 * Math.tan(d / 4);
+    const map = (u, v) => [ccx + cs * rx * u - sn * ry * v, ccy + sn * rx * u + cs * ry * v];
+    const out = []; let t = t1;
+    for (let j = 0; j < ns; j++) {
+      const c1 = Math.cos(t), s1 = Math.sin(t), c2 = Math.cos(t + d), s2 = Math.sin(t + d);
+      const p1 = map(c1 - k * s1, s1 + k * c1), p2 = map(c2 + k * s2, s2 - k * c2);
+      const p = j === ns - 1 ? [x2, y2] : map(c2, s2);
+      out.push({ t: 'C', x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], x: p[0], y: p[1] });
+      t += d;
+    }
+    return out;
+  }
+
+  /* ---------- contour utilities ---------- */
+  const cloneC = c => ({ x0: c.x0, y0: c.y0, segs: c.segs.map(s => ({ ...s })) });
+  function mapContour(c, f) {
+    const [x0, y0] = f(c.x0, c.y0);
+    return {
+      x0, y0, segs: c.segs.map(s => {
+        if (s.t === 'L') { const [x, y] = f(s.x, s.y); return { t: 'L', x, y }; }
+        const [a, b] = f(s.x1, s.y1), [c2, d] = f(s.x2, s.y2), [x, y] = f(s.x, s.y);
+        return { t: 'C', x1: a, y1: b, x2: c2, y2: d, x, y };
+      })
+    };
+  }
+  const xform = (c, m) => mapContour(c, (x, y) => ap(m, x, y));
+
+  // close explicitly, drop degenerate segments
+  function normalize(c, eps = 1e-3) {
+    const segs = []; let px = c.x0, py = c.y0;
+    const same = (ax, ay, bx, by) => Math.abs(ax - bx) < eps && Math.abs(ay - by) < eps;
+    for (const s of c.segs) {
+      if (s.t === 'L') { if (same(px, py, s.x, s.y)) continue; }
+      else if (same(px, py, s.x, s.y) && same(px, py, s.x1, s.y1) && same(px, py, s.x2, s.y2)) continue;
+      segs.push(s); px = s.x; py = s.y;
+    }
+    if (segs.length && !same(px, py, c.x0, c.y0)) segs.push({ t: 'L', x: c.x0, y: c.y0 });
+    else if (segs.length) { const l = segs[segs.length - 1]; l.x = c.x0; l.y = c.y0; }
+    return { x0: c.x0, y0: c.y0, segs };
+  }
+
+  function reverseContour(c) {
+    c = normalize(c);
+    const pts = [[c.x0, c.y0], ...c.segs.map(s => [s.x, s.y])];
+    const segs = [];
+    for (let i = c.segs.length - 1; i >= 0; i--) {
+      const s = c.segs[i], [x, y] = pts[i];
+      segs.push(s.t === 'L' ? { t: 'L', x, y } : { t: 'C', x1: s.x2, y1: s.y2, x2: s.x1, y2: s.y1, x, y });
+    }
+    return { x0: c.x0, y0: c.y0, segs };
+  }
+
+  function cubicExtrema(p0, p1, p2, p3) { // returns values of t in (0,1)
+    const a = -p0 + 3 * p1 - 3 * p2 + p3, b = 2 * (p0 - 2 * p1 + p2), c = p1 - p0, ts = [];
+    if (Math.abs(a) < 1e-12) { if (Math.abs(b) > 1e-12) ts.push(-c / b); }
+    else { const disc = b * b - 4 * a * c; if (disc >= 0) { const r = Math.sqrt(disc); ts.push((-b + r) / (2 * a), (-b - r) / (2 * a)); } }
+    return ts.filter(t => t > 0 && t < 1);
+  }
+  const bez = (p0, p1, p2, p3, t) => { const u = 1 - t; return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3; };
+
+  function bbox(contours) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const add = (x, y) => { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; };
+    for (const c of contours) {
+      let px = c.x0, py = c.y0; add(px, py);
+      for (const s of c.segs) {
+        add(s.x, s.y);
+        if (s.t === 'C') {
+          for (const t of cubicExtrema(px, s.x1, s.x2, s.x)) add(bez(px, s.x1, s.x2, s.x, t), bez(py, s.y1, s.y2, s.y, t));
+          for (const t of cubicExtrema(py, s.y1, s.y2, s.y)) add(bez(px, s.x1, s.x2, s.x, t), bez(py, s.y1, s.y2, s.y, t));
+        }
+        px = s.x; py = s.y;
+      }
+    }
+    if (x0 === Infinity) return null;
+    return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 };
+  }
+
+  function flatten(c, steps = 10) {
+    const pts = [[c.x0, c.y0]]; let px = c.x0, py = c.y0;
+    for (const s of c.segs) {
+      if (s.t === 'C') for (let k = 1; k < steps; k++) { const t = k / steps; pts.push([bez(px, s.x1, s.x2, s.x, t), bez(py, s.y1, s.y2, s.y, t)]); }
+      pts.push([s.x, s.y]); px = s.x; py = s.y;
+    }
+    return pts;
+  }
+  const area = p => { let a = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) a += (p[j][0] * p[i][1] - p[i][0] * p[j][1]); return a / 2; };
+  function inside(x, y, poly) { // even-odd ray cast
+    let r = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) r = !r;
+    }
+    return r;
+  }
+  const pbox = p => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const [x, y] of p) { if (x < a) a = x; if (y < b) b = y; if (x > c) c = x; if (y > d) d = y; } return [a, b, c, d]; };
+
+  /* Set contour directions from nesting depth (outer = clockwise in y-up space, TrueType style).
+     opts.keep: array of booleans "only keep if contained in another" (used for white knock-out shapes) */
+  function fixDirections(contours, opts = {}) {
+    const items = contours.map((c, i) => ({ c: normalize(c), h: !!(opts.holeOnly && opts.holeOnly[i]) }))
+      .filter(o => o.c.segs.length >= 2 || (o.c.segs.length === 1 && o.c.segs[0].t === 'C'));
+    const cs = items.map(o => o.c), flags = items.map(o => o.h);
+    let polys = cs.map(c => flatten(c)), areas = polys.map(area);
+    const keep = areas.map(a => Math.abs(a) > (opts.minArea || 0.01));
+    const boxes = polys.map(pbox);
+    const contains = (j, i) => {
+      if (Math.abs(areas[j]) <= Math.abs(areas[i])) return false;
+      const A = boxes[j], B = boxes[i];
+      if (B[0] < A[0] - 1e-6 || B[1] < A[1] - 1e-6 || B[2] > A[2] + 1e-6 || B[3] > A[3] + 1e-6) return false;
+      const p = polys[i], picks = [0, Math.floor(p.length / 3), Math.floor(2 * p.length / 3), Math.floor(p.length / 2)];
+      let hit = 0; for (const k of picks) if (inside(p[k][0], p[k][1], polys[j])) hit++;
+      return hit >= 3;
+    };
+    const out = [];
+    for (let i = 0; i < cs.length; i++) {
+      if (!keep[i]) continue;
+      let depth = 0;
+      for (let j = 0; j < cs.length; j++) if (j !== i && keep[j] && contains(j, i)) depth++;
+      if (flags && flags[i] && depth === 0) continue; // knock-out that knocks nothing out
+      const wantCW = depth % 2 === 0;
+      out.push((areas[i] < 0) === wantCW ? cs[i] : reverseContour(cs[i]));
+    }
+    return out;
+  }
+
+  function toPathD(contours, f = (x, y) => [x, y]) {
+    const r = v => Math.round(v * 10) / 10; let d = '';
+    for (const c of contours) {
+      const [x0, y0] = f(c.x0, c.y0); d += 'M' + r(x0) + ' ' + r(y0);
+      for (const s of c.segs) {
+        if (s.t === 'L') { const [x, y] = f(s.x, s.y); d += 'L' + r(x) + ' ' + r(y); }
+        else { const [a, b] = f(s.x1, s.y1), [c2, e] = f(s.x2, s.y2), [x, y] = f(s.x, s.y); d += 'C' + r(a) + ' ' + r(b) + ' ' + r(c2) + ' ' + r(e) + ' ' + r(x) + ' ' + r(y); }
+      }
+      d += 'Z';
+    }
+    return d;
+  }
+
+  /* ---------- binary writer ---------- */
+  class W {
+    constructor() { this.a = []; }
+    u8(v) { this.a.push(v & 255); return this; }
+    u16(v) { this.a.push((v >> 8) & 255, v & 255); return this; }
+    i16(v) { v = Math.max(-32768, Math.min(32767, Math.round(v))); return this.u16(v & 0xffff); }
+    u32(v) { this.a.push((v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255); return this; }
+    fixed(v) { return this.u32(Math.round(v * 65536) >>> 0); }
+    tag(s) { for (let i = 0; i < 4; i++) this.u8((s.charCodeAt(i) || 32)); return this; }
+    bytes(b) { for (let i = 0; i < b.length; i++) this.a.push(b[i]); return this; }
+    date(d) { const s = Math.floor(d.getTime() / 1000) + 2082844800; this.u32(Math.floor(s / 4294967296)); this.u32(s >>> 0); return this; }
+    get length() { return this.a.length; }
+    pad4() { while (this.a.length % 4) this.a.push(0); return this; }
+    out() { return Uint8Array.from(this.a); }
+  }
+  const u16 = v => Math.max(0, Math.min(65535, Math.round(v)));
+  function checksum(b) {
+    let s = 0; const n = Math.ceil(b.length / 4) * 4;
+    for (let i = 0; i < n; i += 4) s = (s + (((b[i] || 0) << 24) | ((b[i + 1] || 0) << 16) | ((b[i + 2] || 0) << 8) | (b[i + 3] || 0))) >>> 0;
+    return s >>> 0;
+  }
+
+  /* ---------- cubic -> quadratic ---------- */
+  function cubicToQuads(p0, p1, p2, p3, tol) {
+    const ex = p3[0] - 3 * p2[0] + 3 * p1[0] - p0[0], ey = p3[1] - 3 * p2[1] + 3 * p1[1] - p0[1];
+    const err = Math.sqrt(ex * ex + ey * ey) * Math.sqrt(3) / 36;
+    const n = Math.min(32, Math.max(1, Math.ceil(Math.pow(err / tol, 1 / 3))));
+    const B = t => { const u = 1 - t; return [u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0], u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]]; };
+    const D = t => { const u = 1 - t; return [3 * u * u * (p1[0] - p0[0]) + 6 * u * t * (p2[0] - p1[0]) + 3 * t * t * (p3[0] - p2[0]), 3 * u * u * (p1[1] - p0[1]) + 6 * u * t * (p2[1] - p1[1]) + 3 * t * t * (p3[1] - p2[1])]; };
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const t0 = i / n, t1 = (i + 1) / n, h = (t1 - t0) / 3;
+      const q0 = B(t0), q3 = B(t1), d0 = D(t0), d1 = D(t1);
+      const q1 = [q0[0] + h * d0[0], q0[1] + h * d0[1]], q2 = [q3[0] - h * d1[0], q3[1] - h * d1[1]];
+      out.push([[(3 * (q1[0] + q2[0]) - q0[0] - q3[0]) / 4, (3 * (q1[1] + q2[1]) - q0[1] - q3[1]) / 4], q3]);
+    }
+    return out;
+  }
+
+  /* TrueType glyph from contours (y-up, clockwise outer) -> {data, bbox, nPts, nCont} */
+  /* contours -> TrueType point lists [[x,y,on],...]; rnd=false keeps float coords (variable fonts) */
+  function ttLists(contours, rnd = true) {
+    const all = [], R = rnd ? Math.round : (v => Math.round(v * 1000) / 1000);
+    for (const c of contours) {
+      const pts = [[R(c.x0), R(c.y0), 1]]; let p = [c.x0, c.y0];
+      for (const s of c.segs) {
+        if (s.t === 'L') pts.push([R(s.x), R(s.y), 1]);
+        else for (const [q, e] of cubicToQuads(p, [s.x1, s.y1], [s.x2, s.y2], [s.x, s.y], 0.6)) { pts.push([R(q[0]), R(q[1]), 0]); pts.push([R(e[0]), R(e[1]), 1]); }
+        p = [s.x, s.y];
+      }
+      // drop closing duplicate + consecutive duplicate on-curve points
+      const clean = [];
+      for (const q of pts) { const l = clean[clean.length - 1]; if (l && l[0] === q[0] && l[1] === q[1] && (l[2] || q[2])) { if (q[2]) l[2] = 1; continue; } clean.push(q); }
+      while (clean.length > 1) { const f = clean[0], l = clean[clean.length - 1]; if (f[0] === l[0] && f[1] === l[1]) { clean.pop(); } else break; }
+      if (clean.length >= 3 && clean.some(q => q[2])) {
+        // start on an on-curve point
+        const k = clean.findIndex(q => q[2]); all.push(clean.slice(k).concat(clean.slice(0, k)));
+      }
+    }
+    return all;
+  }
+  const ttGlyph = contours => encodeTT(ttLists(contours));
+  function encodeTT(all) {
+    if (!all.length) return { data: new Uint8Array(0), bbox: null, nPts: 0, nCont: 0 };
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, nPts = 0;
+    for (const c of all) for (const [x, y] of c) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); nPts++; }
+    const w = new W(); w.i16(all.length).i16(x0).i16(y0).i16(x1).i16(y1);
+    let e = -1; for (const c of all) { e += c.length; w.u16(e); }
+    w.u16(0); // no instructions
+    const flags = [], xs = new W(), ys = new W(); let px = 0, py = 0;
+    for (const c of all) for (const [x, y, on] of c) {
+      let f = on ? 1 : 0; const dx = x - px, dy = y - py;
+      if (dx === 0) f |= 0x10; else if (Math.abs(dx) < 256) { f |= 0x02; if (dx > 0) f |= 0x10; xs.u8(Math.abs(dx)); } else xs.i16(dx);
+      if (dy === 0) f |= 0x20; else if (Math.abs(dy) < 256) { f |= 0x04; if (dy > 0) f |= 0x20; ys.u8(Math.abs(dy)); } else ys.i16(dy);
+      flags.push(f); px = x; py = y;
+    }
+    w.bytes(flags).bytes(xs.a).bytes(ys.a).pad4();
+    return { data: w.out(), bbox: { x0, y0, x1, y1 }, nPts, nCont: all.length };
+  }
+
+  /* ---------- variable fonts: synthetic axes from one master ---------- */
+  const AXIS_NAMES = { wght: 'Weight', wdth: 'Width', slnt: 'Slant', GRAD: 'Grade', ROND: 'Roundness', opsz: 'Optical size', ital: 'Italic' };
+  const WEIGHTS = [[100, 'Thin'], [200, 'ExtraLight'], [300, 'Light'], [400, 'Regular'], [500, 'Medium'], [600, 'SemiBold'], [700, 'Bold'], [800, 'ExtraBold'], [900, 'Black']];
+  const perim = p => { let s = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) s += Math.hypot(p[i][0] - p[j][0], p[i][1] - p[j][1]); return s; };
+  function strokeStats(glyphs) {
+    const ts = [], holes = [];
+    for (const g of glyphs) {
+      if (!g.contours || !g.contours.length) continue;
+      let ink = 0, per = 0;
+      for (const c of g.contours) { const p = flatten(c, 6), a = area(p), pr = perim(p); per += pr; ink -= a; if (a > 0 && pr > 0) holes.push({ A: a, t: 2 * a / pr }); }
+      if (ink > 0 && per > 0) ts.push(2 * ink / per);
+    }
+    ts.sort((a, b) => a - b);
+    const S = ts.length ? ts[ts.length >> 1] : 80;
+    const big = holes.filter(h => h.A > S * S * 0.6).map(h => h.t).sort((a, b) => a - b);
+    const Cmin = big.length ? big[Math.floor(big.length * 0.1)] : S * 3;
+    return { S, Cmin };
+  }
+  function neighbours(c, i) {
+    const n = c.length, p = c[i]; let a = null, b = null;
+    for (let s = 1; s < n; s++) { const q = c[(i - s + n) % n]; if (Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]) > 1e-6) { a = q; break; } }
+    for (let s = 1; s < n; s++) { const q = c[(i + s) % n]; if (Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]) > 1e-6) { b = q; break; } }
+    return [a, b];
+  }
+  // move every point outward from the ink (TrueType direction: ink on the right) by dx / dy
+  function embolden(lists, dx, dy) {
+    return lists.map(c => c.map((p, i) => {
+      const [a, b] = neighbours(c, i); if (!a || !b) return p.slice();
+      let ix = p[0] - a[0], iy = p[1] - a[1], l = Math.hypot(ix, iy); ix /= l; iy /= l;
+      let ox = b[0] - p[0], oy = b[1] - p[1]; l = Math.hypot(ox, oy); ox /= l; oy /= l;
+      const n1x = -iy, n1y = ix, n2x = -oy, n2y = ox, den = 1 + n1x * n2x + n1y * n2y;
+      let mx = n1x + n2x, my = n1y + n2y, L = Math.hypot(mx, my);
+      if (L < 1e-6) { mx = n1x; my = n1y; }
+      else if (den < 0.25) { mx = mx / L * 2; my = my / L * 2; }
+      else { mx /= den; my /= den; L = Math.hypot(mx, my); if (L > 2.5) { mx *= 2.5 / L; my *= 2.5 / L; } }
+      return [p[0] + mx * dx, p[1] + my * dy, p[2]];
+    }));
+  }
+  // split sharp on-curve corners into on/off/on triples that sit on top of each other (rounded by the ROND axis)
+  function cornerize(lists, R) {
+    const desc = [];
+    const out = lists.map((c, ci) => {
+      const res = [];
+      c.forEach((p, i) => {
+        if (!p[2]) { res.push(p); return; }
+        const [a, b] = neighbours(c, i); if (!a || !b) { res.push(p); return; }
+        const da = Math.hypot(p[0] - a[0], p[1] - a[1]), db = Math.hypot(b[0] - p[0], b[1] - p[1]);
+        const uin = [(p[0] - a[0]) / da, (p[1] - a[1]) / da], uout = [(b[0] - p[0]) / db, (b[1] - p[1]) / db];
+        if (uin[0] * uout[0] + uin[1] * uout[1] > Math.cos(35 * Math.PI / 180)) { res.push(p); return; }
+        const concave = uin[0] * uout[1] - uin[1] * uout[0] > 0, Rr = concave ? R * 0.35 : R;
+        desc.push({ ci, ia: res.length, ra: Math.min(Rr, da * 0.45), rb: Math.min(Rr, db * 0.45), uin, uout });
+        res.push([p[0], p[1], 1], [p[0], p[1], 0], [p[0], p[1], 1]);
+      });
+      return res;
+    });
+    return { lists: out, desc };
+  }
+  function packDeltas(arr) {
+    const out = []; let i = 0; const n = arr.length;
+    while (i < n) {
+      let j = i;
+      if (arr[i] === 0) { while (j < n && arr[j] === 0 && j - i < 64) j++; out.push(0x80 | (j - i - 1)); }
+      else if (arr[i] >= -128 && arr[i] <= 127) { while (j < n && arr[j] !== 0 && arr[j] >= -128 && arr[j] <= 127 && j - i < 64) j++; out.push(j - i - 1); for (let k = i; k < j; k++) out.push(arr[k] & 255); }
+      else { while (j < n && (arr[j] < -128 || arr[j] > 127) && j - i < 64) j++; out.push(0x40 | (j - i - 1)); for (let k = i; k < j; k++) { const v = Math.max(-32768, Math.min(32767, arr[k])) & 0xffff; out.push(v >> 8, v & 255); } }
+      i = j;
+    }
+    return out;
+  }
+  function varPrepare(font, glyphs) {
+    const axes = font.variable.axes, cap = font.capHeight || 700;
+    const { S, Cmin } = strokeStats(glyphs);
+    let lists = glyphs.map(g => ttLists(g.contours, false));
+    let corners = null;
+    if (axes.some(a => a.tag === 'ROND')) { corners = lists.map(l => cornerize(l, S * 0.5)); lists = corners.map(c => c.lists); }
+    const def = lists.map(l => l.map(c => c.map(([x, y, o]) => [Math.round(x), Math.round(y), o])));
+    const advs = glyphs.map(g => Math.max(0, Math.round(g.advance)));
+    const dBold = Math.max(S * 0.12, Math.min(S * 0.5, Cmin * 0.3)), dThin = S * 0.275;
+    const vc = (l, dy) => { const k = cap / (cap + 2 * dy); return l.map(c => c.map(([x, y, o]) => [x, (y + dy) * k, o])); };
+    const shift = (l, dx) => l.map(c => c.map(([x, y, o]) => [x + dx, y, o]));
+    const heavy = (l, adv, d, keepAdv, track = 0) => {
+      const m = vc(embolden(l, d, d * 0.75), d * 0.75);
+      if (adv === 0 || keepAdv) return { l: m, adv };
+      return { l: shift(m, d + track / 2), adv: adv + 2 * d + track };
+    };
+    const tuples = [], masters = [];
+    axes.forEach((a, ai) => {
+      for (const side of [-1, 1]) {
+        const val = side < 0 ? a.min : a.max; if (val === a.def) continue;
+        const span = side < 0 ? a.def - a.min : a.max - a.def;
+        tuples.push(axes.map((_, k) => k === ai ? side : 0));
+        const f = (l, adv, gi) => {
+          switch (a.tag) {
+            case 'wght': return heavy(l, adv, val > a.def ? dBold * (val - a.def) / span : -dThin * (a.def - val) / span, false);
+            case 'wdth': {
+              const w = val / a.def, dx = S * (1 - w) / 2;
+              const m = embolden(l.map(c => c.map(([x, y, o]) => [x * w, y, o])), dx, 0);
+              return adv === 0 ? { l: m, adv } : { l: shift(m, dx), adv: adv * w + 2 * dx };
+            }
+            case 'slnt': { const t = Math.tan(-val * Math.PI / 180); return { l: l.map(c => c.map(([x, y, o]) => [x + (y - cap / 2) * t, y, o])), adv }; }
+            case 'GRAD': return heavy(l, adv, Math.min(S * 0.15, dBold * 0.6) * (val - a.def) / 100, true);
+            case 'ROND': {
+              const amt = (val - a.def) / 100, m = l.map(c => c.map(p => p.slice()));
+              for (const d of corners[gi].desc) {
+                const cc = m[d.ci], V = cc[d.ia + 1];
+                cc[d.ia] = [V[0] - d.uin[0] * d.ra * amt, V[1] - d.uin[1] * d.ra * amt, 1];
+                cc[d.ia + 2] = [V[0] + d.uout[0] * d.rb * amt, V[1] + d.uout[1] * d.rb * amt, 1];
+              }
+              return { l: m, adv };
+            }
+            case 'opsz': { const t = val < a.def ? (a.def - val) / span : -0.3 * (val - a.def) / span; return heavy(l, adv, S * 0.07 * t, false, 70 * t); }
+            default: return { l, adv };
+          }
+        };
+        masters.push(lists.map((l, gi) => f(l, advs[gi], gi)));
+      }
+    });
+    // deltas per glyph per tuple (points + 4 phantom points)
+    const deltas = glyphs.map((g, gi) => masters.map(ms => {
+      const m = ms[gi], xs = [], ys = [];
+      def[gi].forEach((c, ci) => c.forEach((p, pi) => { const q = m.l[ci][pi]; xs.push(Math.round(q[0]) - p[0]); ys.push(Math.round(q[1]) - p[1]); }));
+      const ad = Math.round(m.adv) - advs[gi];
+      xs.push(0, ad, 0, 0); ys.push(0, 0, 0, 0);
+      return { xs, ys, ad };
+    }));
+    return { def, tuples, deltas, S };
+  }
+  function varTables(font, VD, numGlyphs, nameId) {
+    const axes = font.variable.axes, A = axes.length, F2 = v => Math.round(v * 16384) & 0xffff;
+    // gvar
+    const gdata = VD.deltas.map(per => {
+      const used = per.map((d, ti) => ({ d, ti })).filter(o => o.d.xs.some(v => v) || o.d.ys.some(v => v));
+      if (!used.length) return [];
+      const body = [0], heads = [];
+      for (const o of used) { const pk = packDeltas(o.d.xs).concat(packDeltas(o.d.ys)); heads.push([pk.length, o.ti]); body.push(...pk); }
+      const w = new W(); w.u16(0x8000 | used.length).u16(4 + 4 * used.length);
+      heads.forEach(([sz, ti]) => w.u16(sz).u16(ti)); w.bytes(body); if (w.length % 2) w.u8(0);
+      return w.a;
+    });
+    const gv = new W(), shOff = 20 + 4 * (numGlyphs + 1), shSize = VD.tuples.length * A * 2;
+    gv.u16(1).u16(0).u16(A).u16(VD.tuples.length).u32(shOff).u16(numGlyphs).u16(1).u32(shOff + shSize);
+    let o = 0; gv.u32(0); for (const d of gdata) { o += d.length; gv.u32(o); }
+    VD.tuples.forEach(t => t.forEach(v => gv.u16(F2(v))));
+    gdata.forEach(d => gv.bytes(d));
+    // HVAR
+    const R = VD.tuples.length, hv = new W();
+    hv.u16(1).u16(0).u32(20).u32(0).u32(0).u32(0);
+    const rlOff = 12, rlSize = 4 + R * A * 6, ivdOff = rlOff + rlSize;
+    hv.u16(1).u32(rlOff).u16(1).u32(ivdOff);
+    hv.u16(A).u16(R); VD.tuples.forEach(t => t.forEach(v => { if (v < 0) hv.u16(F2(-1)).u16(F2(-1)).u16(0); else if (v > 0) hv.u16(0).u16(F2(1)).u16(F2(1)); else hv.u16(0).u16(0).u16(0); }));
+    hv.u16(numGlyphs).u16(R).u16(R); for (let r = 0; r < R; r++) hv.u16(r);
+    VD.deltas.forEach(per => per.forEach(d => hv.i16(d.ad)));
+    // fvar + instances
+    const fv = new W(), insts = [];
+    const wAx = axes.find(a => a.tag === 'wght'), sAx = axes.find(a => a.tag === 'slnt' && a.min < a.def);
+    const wList = wAx ? WEIGHTS.filter(([v]) => v >= wAx.min && v <= wAx.max) : [[font.weightClass || 400, (WEIGHTS.find(w => w[0] === font.weightClass) || [0, 'Regular'])[1]]];
+    for (const slanted of sAx ? [false, true] : [false]) for (const [wv, wn] of wList) {
+      const nm = slanted ? (wn === 'Regular' ? 'Italic' : wn + ' Italic') : wn;
+      insts.push({ id: nameId(nm), co: axes.map(a => a.tag === 'wght' ? wv : a.tag === 'slnt' && slanted ? a.min : a.def) });
+    }
+    fv.u16(1).u16(0).u16(16).u16(2).u16(A).u16(20).u16(insts.length).u16(4 + 4 * A);
+    axes.forEach(a => fv.tag(a.tag).fixed(a.min).fixed(a.def).fixed(a.max).u16(0).u16(nameId(AXIS_NAMES[a.tag] || a.tag)));
+    insts.forEach(i => { fv.u16(i.id).u16(0); i.co.forEach(v => fv.fixed(v)); });
+    // STAT
+    const vals = [];
+    axes.forEach((a, ai) => {
+      if (a.tag === 'wght') wList.forEach(([v, n]) => vals.push([ai, v === 400 ? 2 : 0, nameId(n), v]));
+      else if (a.tag === 'slnt') { vals.push([ai, 2, nameId('Upright'), a.def]); if (a.min < a.def) vals.push([ai, 0, nameId('Italic'), a.min]); }
+      else vals.push([ai, 2, nameId('Normal'), a.def]);
+    });
+    const st = new W(), dOff = 20, vOff = dOff + 8 * A;
+    st.u16(1).u16(1).u16(8).u16(A).u32(dOff).u16(vals.length).u32(vOff).u16(nameId('Regular'));
+    axes.forEach((a, ai) => st.tag(a.tag).u16(nameId(AXIS_NAMES[a.tag] || a.tag)).u16(ai));
+    vals.forEach((_, k) => st.u16(2 * vals.length + 12 * k));
+    vals.forEach(([ai, fl, nid, v]) => st.u16(1).u16(ai).u16(fl).u16(nid).fixed(v));
+    return { fvar: fv.out(), gvar: gv.out(), HVAR: hv.out(), STAT: st.out() };
+  }
+
+  /* ---------- CFF ---------- */
+  function csInt(v) {
+    v = Math.round(v);
+    if (v >= -107 && v <= 107) return [v + 139];
+    if (v >= 108 && v <= 1131) { v -= 108; return [(v >> 8) + 247, v & 255]; }
+    if (v >= -1131 && v <= -108) { v = -v - 108; return [(v >> 8) + 251, v & 255]; }
+    v = Math.max(-32768, Math.min(32767, v)); return [28, (v >> 8) & 255, v & 255];
+  }
+  const dictInt = v => (v >= -32768 && v <= 32767) ? csInt(v) : dictInt5(v);
+  const dictInt5 = v => [29, (v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255];
+  function cffIndex(items) {
+    if (!items.length) return [0, 0];
+    let total = 1; for (const it of items) total += it.length;
+    const os = total < 256 ? 1 : total < 65536 ? 2 : total < 16777216 ? 3 : 4;
+    const out = [(items.length >> 8) & 255, items.length & 255, os];
+    const off = v => { for (let k = os - 1; k >= 0; k--) out.push((v >>> (8 * k)) & 255); };
+    let o = 1; off(o); for (const it of items) { o += it.length; off(o); }
+    for (const it of items) for (const b of it) out.push(b);
+    return out;
+  }
+  const strBytes = s => Array.from(unescape(encodeURIComponent(s))).map(c => c.charCodeAt(0));
+  const asciiOnly = s => String(s).replace(/[^\x20-\x7e]/g, '');
+
+  function charString(contours, adv) { // contours rounded, CFF orientation
+    const o = []; if (adv !== 0) o.push(...csInt(adv));
+    let cx = 0, cy = 0, first = true;
+    for (const c of contours) {
+      const x0 = Math.round(c.x0), y0 = Math.round(c.y0);
+      o.push(...csInt(x0 - cx), ...csInt(y0 - cy), 21); cx = x0; cy = y0; first = false;
+      const segs = c.segs;
+      segs.forEach((s, k) => {
+        const x = Math.round(s.x), y = Math.round(s.y);
+        if (s.t === 'L') {
+          if (k === segs.length - 1 && x === x0 && y === y0) return; // implicit close
+          if (x === cx && y === cy) return;
+          o.push(...csInt(x - cx), ...csInt(y - cy), 5);
+        } else {
+          const a = Math.round(s.x1), b = Math.round(s.y1), c2 = Math.round(s.x2), d = Math.round(s.y2);
+          o.push(...csInt(a - cx), ...csInt(b - cy), ...csInt(c2 - a), ...csInt(d - b), ...csInt(x - c2), ...csInt(y - d), 8);
+        }
+        cx = x; cy = y;
+      });
+    }
+    o.push(14); return o;
+  }
+
+  function buildCFF(meta, glyphs, fbbox) {
+    const strings = [];
+    const sid = s => { s = asciiOnly(s) || ' '; let i = strings.indexOf(s); if (i < 0) { strings.push(s); i = strings.length - 1; } return 391 + i; };
+    const top = [];
+    const op = (vals, code) => { for (const v of vals) top.push(...dictInt(v)); top.push(...(Array.isArray(code) ? code : [code])); };
+    op([sid(meta.version)], 0);
+    if (meta.copyright) op([sid(meta.copyright)], [12, 0]);
+    op([sid(meta.fullName)], 2); op([sid(meta.familyName)], 3); op([sid(meta.weightName)], 4);
+    if (meta.italicAngle) op([Math.round(meta.italicAngle)], [12, 2]);
+    op([meta.underlinePos], [12, 3]); op([meta.underlineThick], [12, 4]);
+    op([fbbox.x0, fbbox.y0, fbbox.x1, fbbox.y1], 5);
+    const charsetSIDs = glyphs.slice(1).map(g => sid(g.name));
+    const fixedLen = top.length + 6 + 6 + 11; // charset(15), CharStrings(17), Private(18 size off)
+    const priv = [...dictInt(0), 20, ...dictInt(0), 21];
+    const header = [1, 0, 4, 4];
+    const nameIdx = cffIndex([strBytes(asciiOnly(meta.psName))]);
+    const topIdxLen = cffIndex([new Array(fixedLen).fill(0)]).length;
+    const strIdx = cffIndex(strings.map(strBytes));
+    const gsubr = [0, 0];
+    const charset = [0]; for (const s of charsetSIDs) charset.push((s >> 8) & 255, s & 255);
+    const csIdx = cffIndex(glyphs.map(g => g.cs));
+    let off = header.length + nameIdx.length + topIdxLen + strIdx.length + gsubr.length;
+    const charsetOff = off; off += charset.length;
+    const csOff = off; off += csIdx.length;
+    const privOff = off;
+    const topFull = top.concat(dictInt5(charsetOff), [15], dictInt5(csOff), [17], dictInt5(priv.length), dictInt5(privOff), [18]);
+    if (topFull.length !== fixedLen) throw new Error('CFF top dict size mismatch');
+    return Uint8Array.from([...header, ...nameIdx, ...cffIndex([topFull]), ...strIdx, ...gsubr, ...charset, ...csIdx, ...priv]);
+  }
+
+  /* ---------- tables ---------- */
+  const RANGES = [[0, 0x0, 0x7f], [1, 0x80, 0xff], [2, 0x100, 0x17f], [3, 0x180, 0x24f], [4, 0x250, 0x2af], [5, 0x2b0, 0x2ff], [6, 0x300, 0x36f], [7, 0x370, 0x3ff], [9, 0x400, 0x52f], [29, 0x1e00, 0x1eff], [31, 0x2000, 0x206f], [32, 0x2070, 0x209f], [33, 0x20a0, 0x20cf], [35, 0x2100, 0x214f], [36, 0x2150, 0x218f], [37, 0x2190, 0x21ff], [38, 0x2200, 0x22ff], [45, 0x25a0, 0x25ff]];
+
+  function cmapTable(map) { // map: [[code,gid]] sorted
+    const bmp = map.filter(([c]) => c <= 0xffff), sup = map.some(([c]) => c > 0xffff);
+    // format 4
+    const segs = [];
+    for (const [c, g] of bmp) { const l = segs[segs.length - 1]; if (l && c === l.end + 1 && g - c === l.delta) l.end = c; else segs.push({ start: c, end: c, delta: g - c }); }
+    segs.push({ start: 0xffff, end: 0xffff, delta: 1 });
+    const n = segs.length, sr = 2 * Math.pow(2, Math.floor(Math.log2(n))), f4 = new W();
+    f4.u16(4).u16(16 + 8 * n).u16(0).u16(2 * n).u16(sr).u16(Math.floor(Math.log2(n))).u16(2 * n - sr);
+    segs.forEach(s => f4.u16(s.end)); f4.u16(0); segs.forEach(s => f4.u16(s.start)); segs.forEach(s => f4.u16(s.delta & 0xffff)); segs.forEach(() => f4.u16(0));
+    let f12 = null;
+    if (sup) {
+      const gr = [];
+      for (const [c, g] of map) { const l = gr[gr.length - 1]; if (l && c === l.e + 1 && g === l.g + (c - l.s)) l.e = c; else gr.push({ s: c, e: c, g }); }
+      f12 = new W(); f12.u16(12).u16(0).u32(16 + 12 * gr.length).u32(0).u32(gr.length);
+      gr.forEach(r => f12.u32(r.s).u32(r.e).u32(r.g));
+    }
+    const recs = sup ? [[0, 3, 'a'], [0, 4, 'b'], [3, 1, 'a'], [3, 10, 'b']] : [[0, 3, 'a'], [3, 1, 'a']];
+    const w = new W(); w.u16(0).u16(recs.length);
+    const base = 4 + 8 * recs.length, offA = base, offB = base + f4.length;
+    for (const [p, e, k] of recs) w.u16(p).u16(e).u32(k === 'a' ? offA : offB);
+    w.bytes(f4.a); if (f12) w.bytes(f12.a);
+    return w.out();
+  }
+
+  function nameTable(names) { // {id: string}
+    const ids = Object.keys(names).map(Number).filter(k => names[k]).sort((a, b) => a - b);
+    const strs = ids.map(id => { const s = String(names[id]), b = []; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); b.push(c >> 8, c & 255); } return b; });
+    const w = new W(); w.u16(0).u16(ids.length).u16(6 + 12 * ids.length);
+    let off = 0; ids.forEach((id, k) => { w.u16(3).u16(1).u16(0x409).u16(id).u16(strs[k].length).u16(off); off += strs[k].length; });
+    strs.forEach(s => w.bytes(s));
+    return w.out();
+  }
+
+  function kernTable(pairs) {
+    pairs = pairs.slice(0, 10000).sort((a, b) => a.l - b.l || a.r - b.r);
+    const n = pairs.length, sr = n ? 6 * Math.pow(2, Math.floor(Math.log2(n))) : 0;
+    const w = new W(); w.u16(0).u16(1).u16(0).u16(14 + 6 * n).u16(1).u16(n).u16(sr).u16(n ? Math.floor(Math.log2(n)) : 0).u16(n * 6 - sr);
+    pairs.forEach(p => w.u16(p.l).u16(p.r).i16(p.v));
+    return w.out();
+  }
+
+  /* font = {meta..., glyphs:[{name,unicodes,advance,contours}], kerning:[{l,r,v}] } (indices into font.glyphs) */
+  function buildSfnt(font, kind) {
+    const upm = font.upm || 1000, cff = kind === 'otf';
+    const notdef = { name: '.notdef', unicodes: [], advance: Math.round(upm * 0.5), contours: [] };
+    { const a = notdef.advance, t = font.capHeight || upm * 0.7, m = Math.round(upm * 0.05);
+      const rect = (x0, y0, x1, y1, cw) => cw ? { x0, y0, segs: [{ t: 'L', x: x0, y: y1 }, { t: 'L', x: x1, y: y1 }, { t: 'L', x: x1, y: y0 }, { t: 'L', x: x0, y: y0 }] } : { x0, y0, segs: [{ t: 'L', x: x1, y: y0 }, { t: 'L', x: x1, y: y1 }, { t: 'L', x: x0, y: y1 }, { t: 'L', x: x0, y: y0 }] };
+      notdef.contours = [rect(m, 0, a - m, t, true), rect(m * 2, m, a - 2 * m, t - m, false)]; }
+    const glyphs = [notdef, ...font.glyphs];
+    const now = new Date();
+    let gx0 = Infinity, gy0 = Infinity, gx1 = -Infinity, gy1 = -Infinity, maxPts = 0, maxCont = 0;
+    let minL = Infinity, minR = Infinity, maxExt = -Infinity, advMax = 0;
+    const glyf = new W(), loca = [], hm = [], csArr = [];
+    const VD = font.variable && !cff ? varPrepare(font, glyphs) : null;
+    glyphs.forEach((g, gi) => {
+      let bb;
+      if (cff) {
+        const rc = g.contours.map(c => reverseContour(mapContour(c, (x, y) => [Math.round(x), Math.round(y)])));
+        const b = bbox(rc); bb = b ? { x0: Math.floor(b.x0), y0: Math.floor(b.y0), x1: Math.ceil(b.x1), y1: Math.ceil(b.y1) } : null;
+        csArr.push({ name: g.name, cs: charString(rc, Math.round(g.advance)) });
+      } else {
+        const t = VD ? encodeTT(VD.def[gi]) : ttGlyph(g.contours); bb = t.bbox;
+        loca.push(glyf.length); glyf.bytes(t.data);
+        maxPts = Math.max(maxPts, t.nPts); maxCont = Math.max(maxCont, t.nCont);
+      }
+      const adv = Math.max(0, Math.round(g.advance));
+      advMax = Math.max(advMax, adv);
+      if (bb) {
+        gx0 = Math.min(gx0, bb.x0); gy0 = Math.min(gy0, bb.y0); gx1 = Math.max(gx1, bb.x1); gy1 = Math.max(gy1, bb.y1);
+        minL = Math.min(minL, bb.x0); minR = Math.min(minR, adv - bb.x1); maxExt = Math.max(maxExt, bb.x1);
+      }
+      hm.push([adv, bb ? bb.x0 : 0]);
+    });
+    if (!cff) loca.push(glyf.length);
+    if (gx0 === Infinity) { gx0 = gy0 = gx1 = gy1 = 0; minL = minR = maxExt = 0; }
+    const T = {};
+    const asc = Math.round(font.ascender), desc = Math.round(font.descender), gap = Math.round(font.lineGap || 0);
+    // head
+    { const w = new W(); w.u16(1).u16(0).fixed(parseFloat(font.version) || 1).u32(0).u32(0x5F0F3CF5).u16(0x000B).u16(upm).date(now).date(now)
+        .i16(gx0).i16(gy0).i16(gx1).i16(gy1).u16((font.bold ? 1 : 0) | (font.italic ? 2 : 0)).u16(8).i16(2).i16(1).i16(0); T.head = w.out(); }
+    { const w = new W(); w.fixed(1).i16(asc).i16(desc).i16(gap).u16(advMax).i16(minL).i16(minR).i16(maxExt).i16(1).i16(0).i16(0).i16(0).i16(0).i16(0).i16(0).i16(0).u16(glyphs.length); T.hhea = w.out(); }
+    { const w = new W(); if (cff) w.u32(0x00005000).u16(glyphs.length); else w.u32(0x00010000).u16(glyphs.length).u16(maxPts).u16(maxCont).u16(0).u16(0).u16(2).u16(0).u16(0).u16(0).u16(0).u16(0).u16(0).u16(0).u16(0); T.maxp = w.out(); }
+    { const w = new W(); hm.forEach(([a, l]) => w.u16(a).i16(l)); T.hmtx = w.out(); }
+    // cmap
+    const map = []; glyphs.forEach((g, gi) => (g.unicodes || []).forEach(u => map.push([u, gi])));
+    map.sort((a, b) => a[0] - b[0]);
+    const dedup = map.filter((m, i) => !i || m[0] !== map[i - 1][0]);
+    T.cmap = cmapTable(dedup);
+    // OS/2
+    { const codes = dedup.map(m => m[0]);
+      const ur = [0, 0, 0, 0]; for (const c of codes) { for (const [bit, a, b] of RANGES) if (c >= a && c <= b) ur[bit >> 5] |= (1 << (bit & 31)); if (c > 0xffff) ur[1] |= 1 << (57 - 32); }
+      let cp1 = 1; if (codes.some(c => c >= 0x100 && c <= 0x17f)) cp1 |= 2; if (codes.some(c => c >= 0x400 && c <= 0x4ff)) cp1 |= 4; if (codes.some(c => c >= 0x370 && c <= 0x3ff)) cp1 |= 8; if (codes.some(c => c >= 0x1ea0 && c <= 0x1ef9)) cp1 |= 256;
+      const advs = hm.map(h => h[0]).filter(a => a > 0), avg = advs.length ? advs.reduce((a, b) => a + b, 0) / advs.length : upm / 2;
+      const fsSel = (font.italic ? 1 : 0) | (font.bold ? 32 : 0) | (!font.italic && !font.bold ? 64 : 0) | 128;
+      const winA = Math.max(asc, gy1), winD = Math.max(-desc, -gy0);
+      const w = new W(); w.u16(4).i16(avg).u16(font.weightClass || 400).u16(5).u16(0)
+        .i16(upm * 0.65).i16(upm * 0.6).i16(0).i16(upm * 0.075).i16(upm * 0.65).i16(upm * 0.6).i16(0).i16(upm * 0.35)
+        .i16(upm * 0.05).i16((font.xHeight || upm * 0.5) * 0.55).i16(0).bytes(new Array(10).fill(0))
+        .u32(ur[0] >>> 0).u32(ur[1] >>> 0).u32(ur[2] >>> 0).u32(ur[3] >>> 0).tag((asciiOnly(font.vendor || 'NONE') + '    ').slice(0, 4))
+        .u16(fsSel).u16(codes.length ? Math.min(codes[0], 0xffff) : 0x20).u16(codes.length ? Math.min(codes[codes.length - 1], 0xffff) : 0x20)
+        .i16(asc).i16(desc).i16(gap).u16(winA).u16(winD).u32(cp1 >>> 0).u32(0)
+        .i16(font.xHeight || 0).i16(font.capHeight || 0).u16(0).u16(32).u16(font.kerning && font.kerning.length ? 2 : 0);
+      T['OS/2'] = w.out(); }
+    // name
+    const ps = asciiOnly((font.familyName + '-' + font.styleName).replace(/\s+/g, '')).replace(/[\[\](){}<>\/%]/g, '').slice(0, 63) || 'Untitled-Regular';
+    const RIBBI = ['Regular', 'Bold', 'Italic', 'Bold Italic'];
+    const style = font.styleName || 'Regular', ribbi = RIBBI.includes(style);
+    const names = {
+      0: font.copyright, 1: ribbi ? font.familyName : font.familyName + ' ' + style.replace(/\s*Italic$/, ''), 2: ribbi ? style : (font.italic ? 'Italic' : 'Regular'),
+      3: `${(parseFloat(font.version) || 1).toFixed(3)};${asciiOnly(font.vendor || 'NONE')};${ps}`, 4: font.familyName + (style === 'Regular' ? '' : ' ' + style),
+      5: 'Version ' + (parseFloat(font.version) || 1).toFixed(3), 6: ps, 8: font.designer, 9: font.designer, 11: font.designerURL, 12: font.designerURL,
+      13: font.license, 14: font.licenseURL, 16: ribbi ? '' : font.familyName, 17: ribbi ? '' : style
+    };
+    if (names[4] === font.familyName && style === 'Regular') names[4] = font.familyName + ' Regular';
+    if (VD) {
+      const pool = new Map(); let next = 256;
+      const nameId = s => { if (!pool.has(s)) { pool.set(s, next); names[next++] = s; } return pool.get(s); };
+      Object.assign(T, varTables(font, VD, glyphs.length, nameId));
+      names[25] = ps.split('-')[0];
+    }
+    T.name = nameTable(names);
+    { const w = new W(); w.u32(0x00030000).fixed(font.italicAngle || 0).i16(-Math.round(upm * 0.1)).i16(Math.round(upm * 0.05)).u32(0).u32(0).u32(0).u32(0).u32(0); T.post = w.out(); }
+    if (cff) {
+      T['CFF '] = buildCFF({ version: (parseFloat(font.version) || 1).toFixed(3), copyright: font.copyright, fullName: names[4], familyName: font.familyName, weightName: style, psName: ps, italicAngle: font.italicAngle || 0, underlinePos: -Math.round(upm * 0.1), underlineThick: Math.round(upm * 0.05) }, csArr, { x0: gx0, y0: gy0, x1: gx1, y1: gy1 });
+    } else {
+      T.glyf = glyf.out();
+      const w = new W(); loca.forEach(o => w.u32(o)); T.loca = w.out();
+    }
+    if (font.kerning && font.kerning.length) T.kern = kernTable(font.kerning.map(k => ({ l: k.l + 1, r: k.r + 1, v: k.v })));
+    return assemble(T, cff ? 'OTTO' : 0x00010000, ps);
+  }
+
+  function assemble(T, flavor, ps) {
+    const tags = Object.keys(T).sort(); const n = tags.length;
+    const sr = 16 * Math.pow(2, Math.floor(Math.log2(n)));
+    const w = new W(); if (flavor === 'OTTO') w.tag('OTTO'); else w.u32(flavor);
+    w.u16(n).u16(sr).u16(Math.floor(Math.log2(n))).u16(n * 16 - sr);
+    let off = 12 + 16 * n; const recs = [];
+    for (const t of tags) { recs.push({ t, off, len: T[t].length, sum: checksum(T[t]) }); off += Math.ceil(T[t].length / 4) * 4; }
+    recs.forEach(r => w.tag(r.t).u32(r.sum).u32(r.off).u32(r.len));
+    let headOff = 0;
+    for (const t of tags) { if (t === 'head') headOff = w.length; w.bytes(T[t]); w.pad4(); }
+    const bytes = w.out();
+    const adj = (0xB1B0AFBA - checksum(bytes)) >>> 0;
+    bytes[headOff + 8] = adj >>> 24; bytes[headOff + 9] = (adj >>> 16) & 255; bytes[headOff + 10] = (adj >>> 8) & 255; bytes[headOff + 11] = adj & 255;
+    // keep a copy of head with adjustment for WOFF
+    const tables = tags.map(t => ({ tag: t, data: t === 'head' ? bytes.slice(headOff, headOff + T.head.length) : T[t] }));
+    return { bytes, tables, flavor, psName: ps };
+  }
+
+  /* ---------- compression helpers ---------- */
+  async function compress(data, fmt) {
+    if (typeof CompressionStream === 'undefined') return null;
+    try { const s = new Blob([data]).stream().pipeThrough(new CompressionStream(fmt)); return new Uint8Array(await new Response(s).arrayBuffer()); } catch (e) { return null; }
+  }
+
+  async function buildWoff(sf) {
+    const n = sf.tables.length; let total = 12 + 16 * n;
+    const ents = [];
+    for (const t of sf.tables) {
+      total += Math.ceil(t.data.length / 4) * 4;
+      const z = await compress(t.data, 'deflate');
+      ents.push({ tag: t.tag, orig: t.data, comp: z && z.length < t.data.length ? z : t.data, sum: checksum(t.data) });
+    }
+    let off = 44 + 20 * n; const dir = new W(), body = new W();
+    for (const e of ents) { dir.tag(e.tag).u32(off).u32(e.comp.length).u32(e.orig.length).u32(e.sum); body.bytes(e.comp); while (body.length % 4) body.u8(0); off += Math.ceil(e.comp.length / 4) * 4; }
+    const w = new W(); w.tag('wOFF'); if (sf.flavor === 'OTTO') w.tag('OTTO'); else w.u32(sf.flavor);
+    w.u32(44 + dir.length + body.length).u16(n).u16(0).u32(total).u16(1).u16(0).u32(0).u32(0).u32(0).u32(0).u32(0);
+    w.bytes(dir.a).bytes(body.a);
+    return w.out();
+  }
+
+  /* ---------- zip ---------- */
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = b => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  async function zip(files) { // [{name, data:Uint8Array|string}]
+    const enc = new TextEncoder(), parts = [], cd = []; let off = 0;
+    const d = new Date(), time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    const le = (a, v, n) => { for (let i = 0; i < n; i++) a.push((v >>> (8 * i)) & 255); };
+    for (const f of files) {
+      const data = typeof f.data === 'string' ? enc.encode(f.data) : f.data, name = enc.encode(f.name);
+      const crc = crc32(data); let comp = await compress(data, 'deflate-raw'), method = 8;
+      if (!comp || comp.length >= data.length) { comp = data; method = 0; }
+      const h = []; le(h, 0x04034b50, 4); le(h, 20, 2); le(h, 0x0800, 2); le(h, method, 2); le(h, time, 2); le(h, date, 2); le(h, crc, 4); le(h, comp.length, 4); le(h, data.length, 4); le(h, name.length, 2); le(h, 0, 2);
+      parts.push(Uint8Array.from(h), name, comp);
+      const c = []; le(c, 0x02014b50, 4); le(c, 20, 2); le(c, 20, 2); le(c, 0x0800, 2); le(c, method, 2); le(c, time, 2); le(c, date, 2); le(c, crc, 4); le(c, comp.length, 4); le(c, data.length, 4); le(c, name.length, 2); le(c, 0, 2); le(c, 0, 2); le(c, 0, 2); le(c, 0, 2); le(c, 0, 4); le(c, off, 4);
+      cd.push(Uint8Array.from(c), name);
+      off += h.length + name.length + comp.length;
+    }
+    const cdSize = cd.reduce((a, b) => a + b.length, 0), e = [];
+    le(e, 0x06054b50, 4); le(e, 0, 2); le(e, 0, 2); le(e, files.length, 2); le(e, files.length, 2); le(e, cdSize, 4); le(e, off, 4); le(e, 0, 2);
+    return new Blob([...parts, ...cd, Uint8Array.from(e)], { type: 'application/zip' });
+  }
+
+  return { strokeStats, I, mul, ap, parsePath, arcToCubic, mapContour, xform, normalize, reverseContour, bbox, flatten, area, fixDirections, toPathD, cloneC, buildSfnt, buildWoff, zip, crc32 };
+})();
+if (typeof module !== 'undefined') module.exports = FE;
+
+</script>
+<script>
+{
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const R = (a, b) => { const o = []; for (let i = a; i <= b; i++) o.push(i); return o; };
+const S2C = s => [...s].map(c => c.codePointAt(0));
+const chr = cp => String.fromCodePoint(cp);
+const hex = cp => cp.toString(16).toUpperCase().padStart(4, '0');
+const NS = 'http://www.w3.org/2000/svg';
+
+/* ================= character data ================= */
+const COMB2SP = { 0x300: 0x60, 0x301: 0xB4, 0x302: 0x2C6, 0x303: 0x2DC, 0x304: 0xAF, 0x306: 0x2D8, 0x307: 0x2D9, 0x308: 0xA8, 0x30A: 0x2DA, 0x30B: 0x2DD, 0x30C: 0x2C7, 0x327: 0xB8, 0x328: 0x2DB };
+const ABOVE = new Set([0x300, 0x301, 0x302, 0x303, 0x304, 0x306, 0x307, 0x308, 0x30A, 0x30B, 0x30C]);
+const BELOW = new Set([0x323, 0x326, 0x331]);
+const COMB = new Set([...Object.keys(COMB2SP).map(Number), 0x323, 0x326, 0x31B]);
+const DOTLESS = { 0x69: 0x131, 0x6A: 0x237, 0x456: 0x131, 0x458: 0x237, 0x3B9: 0x3B9 };
+const CARON_SIDE = new Set([0x64, 0x6C, 0x74, 0x4C]);
+const SETS = [
+  { id: 'basic', name: 'Letters & figures', note: 'A–Z, a–z, 0–9', cps: [...R(65, 90), ...R(97, 122), ...R(48, 57)], locked: true },
+  { id: 'punct', name: 'Punctuation & symbols', note: 'Everything on a standard keyboard', cps: [...R(33, 47), ...R(58, 64), ...R(91, 96), ...R(123, 126)] },
+  { id: 'extras', name: 'Typographic extras', note: 'Curly quotes, dashes, bullets, currency including ₦', cps: S2C('‘’‚“”„–—…•·«»‹›¡¿©®™°§¶†‡€£¥¢₦×÷±') },
+  { id: 'accents', name: 'Accent marks', note: 'Upload these once to unlock multilingual building', cps: [0x60, 0xB4, 0x2C6, 0x2DC, 0xA8, 0x2DA, 0xB8, 0x2C7, 0x2D8, 0xAF, 0x2D9, 0x2DB, 0x2DD, 0x323, 0x326, 0x31B, 0x131, 0x237, 0x300, 0x301, 0x302, 0x303, 0x304, 0x306, 0x307, 0x308, 0x30A, 0x30B, 0x30C, 0x327, 0x328] },
+  { id: 'western', name: 'Western European', note: 'French, Spanish, Portuguese, German, Italian, Nordic…', cps: [...R(0xC0, 0xFF).filter(c => c !== 0xD7 && c !== 0xF7), 0x152, 0x153, 0x160, 0x161, 0x178, 0x17D, 0x17E] },
+  { id: 'african', name: 'West African', note: 'Yoruba, Igbo, Hausa, Akan, Ewe', cps: S2C('ẸẹỌọṢṣỊịỤụṄṅŃńǸǹḾḿƁɓƊɗƘƙƳƴŊŋƐɛƆɔʼ₦ÁáÀàÉéÈèÍíÌìÓóÒòÚúÙù') },
+  { id: 'central', name: 'Central & Eastern European', note: 'Polish, Czech, Hungarian, Turkish, Romanian…', cps: [...R(0x100, 0x17F).filter(c => c !== 0x149), 0x218, 0x219, 0x21A, 0x21B] },
+  { id: 'vietnamese', name: 'Vietnamese', note: 'All tone and vowel marks', cps: [...S2C('ĂăÂâĐđÊêÔôƠơƯư'), ...R(0x1EA0, 0x1EF9)] },
+  { id: 'greek', name: 'Greek', note: 'Modern monotonic Greek', cps: [...R(0x391, 0x3A9).filter(c => c !== 0x3A2), ...R(0x3B1, 0x3C9), ...S2C('ΆΈΉΊΌΎΏάέήίόύώϊϋΐΰΪΫ')] },
+  { id: 'cyrillic', name: 'Cyrillic', note: 'Russian, Ukrainian, Serbian, Bulgarian…', cps: [...R(0x400, 0x45F), 0x490, 0x491] }
+];
+const LOOK = {};
+'А:A В:B Е:E К:K М:M Н:H О:O Р:P С:C Т:T Х:X а:a е:e о:o р:p с:c у:y х:x Ѕ:S ѕ:s І:I і:i Ј:J ј:j Α:A Β:B Ε:E Ζ:Z Η:H Ι:I Κ:K Μ:M Ν:N Ο:O Ρ:P Τ:T Υ:Y Χ:X ο:o'.split(' ').forEach(p => { LOOK[p.codePointAt(0)] = p.codePointAt(2); });
+LOOK[0xD0] = 0x110; LOOK[0x110] = 0xD0;
+const DESC_X = new Set([...'gpqyγημρχςрудцщ']), DESC_BOTH = new Set([...'jȷζξβφψфþ']);
+const ASC = new Set([...'bdfhklt']);
+const ROUND = new Set([...'OoCcGSs0368eОоСсЭэЄєΟοΘσ']);
+const PALIGN = {};
+const pa = (chars, a) => [...chars].forEach(c => PALIGN[c] = a);
+pa('-–—+=<>~×÷•·«»‹›', 'mid'); pa('*^"\'°‘’“”™ʼ', 'captop'); pa('‚„,', 'comma'); pa(';', 'semicolon');
+pa('()[]{}|/\\$', 'capmid'); pa('_', 'below'); pa('¡¿', 'xtop'); pa('`´ˆ˜¨˚ˇ˘¯˙˝', 'above'); pa('¸˛', 'below0');
+const ALIGNS = [['auto', 'Automatic'], ['base', 'Sit on baseline'], ['xtop', 'Top at x-height'], ['captop', 'Top at cap height'], ['desc', 'Bottom at descender'], ['mid', 'Centre on x-height'], ['capmid', 'Centre on cap height'], ['above', 'Above x-height (accent)'], ['below', 'Below baseline'], ['below0', 'Hang from baseline']];
+const STYLES = []; [['Thin', 100], ['ExtraLight', 200], ['Light', 300], ['Regular', 400], ['Medium', 500], ['SemiBold', 600], ['Bold', 700], ['ExtraBold', 800], ['Black', 900]].forEach(([n, w]) => { STYLES.push([n, w, false]); STYLES.push([n === 'Regular' ? 'Italic' : n + ' Italic', w, true]); });
+const AGL = { space: 32, exclam: 33, quotedbl: 34, numbersign: 35, dollar: 36, percent: 37, ampersand: 38, quotesingle: 39, parenleft: 40, parenright: 41, asterisk: 42, plus: 43, comma: 44, hyphen: 45, period: 46, slash: 47, zero: 48, one: 49, two: 50, three: 51, four: 52, five: 53, six: 54, seven: 55, eight: 56, nine: 57, colon: 58, semicolon: 59, less: 60, equal: 61, greater: 62, question: 63, at: 64, bracketleft: 91, backslash: 92, bracketright: 93, asciicircum: 94, underscore: 95, grave: 96, braceleft: 123, bar: 124, braceright: 125, asciitilde: 126, acute: 0xB4, circumflex: 0x2C6, tilde: 0x2DC, dieresis: 0xA8, ring: 0x2DA, cedilla: 0xB8, caron: 0x2C7, breve: 0x2D8, macron: 0xAF, dotaccent: 0x2D9, ogonek: 0x2DB, hungarumlaut: 0x2DD, dotlessi: 0x131, dotlessj: 0x237, dotbelowcomb: 0x323, quoteleft: 0x2018, quoteright: 0x2019, quotedblleft: 0x201C, quotedblright: 0x201D, endash: 0x2013, emdash: 0x2014, ellipsis: 0x2026, bullet: 0x2022, Euro: 0x20AC, sterling: 0xA3, yen: 0xA5, cent: 0xA2, copyright: 0xA9, registered: 0xAE, trademark: 0x2122, degree: 0xB0, naira: 0x20A6, exclamdown: 0xA1, questiondown: 0xBF, guillemotleft: 0xAB, guillemotright: 0xBB, periodcentered: 0xB7, multiply: 0xD7, divide: 0xF7, section: 0xA7, paragraph: 0xB6, germandbls: 0xDF, AE: 0xC6, ae: 0xE6, Oslash: 0xD8, oslash: 0xF8, OE: 0x152, oe: 0x153, Eth: 0xD0, eth: 0xF0, Thorn: 0xDE, thorn: 0xFE, Lslash: 0x141, lslash: 0x142, Eng: 0x14A, eng: 0x14B };
+const ACC_NAMES = { acute: 0x301, grave: 0x300, circumflex: 0x302, tilde: 0x303, dieresis: 0x308, ring: 0x30A, cedilla: 0x327, caron: 0x30C, breve: 0x306, macron: 0x304, dotaccent: 0x307, ogonek: 0x328, hungarumlaut: 0x30B, dotbelow: 0x323 };
+
+/* ================= state ================= */
+const DEF = () => ({
+  v: 1,
+  meta: { family: 'My Font', style: 'Regular', version: '1.000', designer: '', url: '', copyright: '', license: 'arr', licenseText: '' },
+  metrics: { asc: 750, desc: -250, cap: 700, x: 500, gap: 200, lsb: 50, rsb: 50, space: 260, accentGap: 50, scale: 100, mode: 'smart', overshoot: true },
+  sets: { basic: true, punct: true, extras: false, accents: false, western: false, african: false, central: false, vietnamese: false, greek: false, cyrillic: false },
+  auto: { composites: true, lookalikes: true, derive: true },
+  glyphs: {}, kern: [], custom: [], caseMode: 'both',
+  variable: { on: false, family: '', axes: { slnt: true, wdth: true, wght: true, GRAD: true, ROND: true, opsz: true } }
+});
+let S = DEF();
+const P = {};               // parsed svg cache: cp -> {svg, fixed, hole, vb, bb, warnings}
+let cache = new Map(), G = {};
+let tab = 'glyphs', filter = 'all', pointer = null, selCp = null;
+const undoStack = [];
+
+const snap = () => JSON.stringify({ ...S, glyphs: Object.fromEntries(Object.entries(S.glyphs).map(([k, g]) => [k, { name: g.name, adj: g.adj, ref: k }])) });
+const svgStore = new Map(); // cp -> svg (for undo restores)
+function pushUndo() { undoStack.push({ s: snap(), svgs: new Map(Object.entries(S.glyphs).map(([k, g]) => [k, g.svg])) }); if (undoStack.length > 40) undoStack.shift(); $('#undoBtn').disabled = false; }
+function undo() {
+  const u = undoStack.pop(); if (!u) return;
+  const o = JSON.parse(u.s); const glyphs = {};
+  for (const [k, g] of Object.entries(o.glyphs)) glyphs[k] = { svg: u.svgs.get(k), name: g.name, adj: g.adj };
+  S = { ...o, glyphs }; for (const k of Object.keys(glyphs)) ensureParsed(+k);
+  $('#undoBtn').disabled = !undoStack.length; changed(false); toast('Undone');
+}
+function commit(fn, opts = {}) { if (opts.undo !== false) pushUndo(); fn(); changed(); }
+function changed(save = true) { cache = new Map(); G = {}; if (save) persist(); render(); schedulePreview(); scheduleVar(); }
+
+let saveT = null;
+function persist() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('typeplay-project-v1', JSON.stringify(S)); } catch (e) { if (!persist.warned) { persist.warned = true; toast('Your browser could not keep this project. Use Save project to keep a copy.'); } } }, 400); }
+
+/* ================= SVG import ================= */
+const SKIP = new Set(['defs', 'clipPath', 'mask', 'symbol', 'pattern', 'marker', 'title', 'desc', 'metadata', 'style', 'linearGradient', 'radialGradient', 'filter', 'script', 'foreignObject', 'font', 'font-face', 'animate', 'animateTransform', 'set', 'view']);
+const WARN = { stroke: 'Some shapes are strokes only. Fonts ignore strokes, so outline them before exporting (Object › Path › Outline Stroke).', strokeExtra: 'Some filled shapes also have a stroke. Only the fill is used, so the letter may look thinner than in your design.', text: 'This file has live text. Convert the text to outlines first.', image: 'This file has a pasted raster image, which can\'t become part of a font. Use vector shapes only.', empty: 'No filled shapes were found in this file.', nested: 'A nested <svg> was scaled; check the result looks right.' };
+function isWhite(f) { const m = /rgba?\(([^)]+)\)/.exec(f || ''); if (!m) return false; const v = m[1].split(/[ ,\/]+/).filter(Boolean).map(parseFloat); return v[0] >= 245 && v[1] >= 245 && v[2] >= 245 && (v.length < 4 || v[3] > 0.05); }
+function shapeD(el, tag) {
+  const n = a => parseFloat(el.getAttribute(a)) || 0;
+  switch (tag) {
+    case 'path': return el.getAttribute('d');
+    case 'rect': {
+      const x = n('x'), y = n('y'), w = n('width'), h = n('height'); if (w <= 0 || h <= 0) return null;
+      let rx = el.hasAttribute('rx') ? n('rx') : NaN, ry = el.hasAttribute('ry') ? n('ry') : NaN;
+      if (isNaN(rx)) rx = isNaN(ry) ? 0 : ry; if (isNaN(ry)) ry = rx; rx = Math.min(Math.abs(rx), w / 2); ry = Math.min(Math.abs(ry), h / 2);
+      if (!rx || !ry) return `M${x} ${y}H${x + w}V${y + h}H${x}Z`;
+      return `M${x + rx} ${y}H${x + w - rx}A${rx} ${ry} 0 0 1 ${x + w} ${y + ry}V${y + h - ry}A${rx} ${ry} 0 0 1 ${x + w - rx} ${y + h}H${x + rx}A${rx} ${ry} 0 0 1 ${x} ${y + h - ry}V${y + ry}A${rx} ${ry} 0 0 1 ${x + rx} ${y}Z`;
+    }
+    case 'circle': case 'ellipse': {
+      const cx = n('cx'), cy = n('cy'), rx = tag === 'circle' ? n('r') : n('rx'), ry = tag === 'circle' ? n('r') : n('ry'); if (rx <= 0 || ry <= 0) return null;
+      return `M${cx - rx} ${cy}A${rx} ${ry} 0 1 0 ${cx + rx} ${cy}A${rx} ${ry} 0 1 0 ${cx - rx} ${cy}Z`;
+    }
+    case 'polygon': case 'polyline': { const p = (el.getAttribute('points') || '').trim().split(/[\s,]+/).map(parseFloat); if (p.length < 6) return null; let d = 'M' + p[0] + ' ' + p[1]; for (let i = 2; i + 1 < p.length; i += 2) d += 'L' + p[i] + ' ' + p[i + 1]; return d + 'Z'; }
+    default: return null;
+  }
+}
+function importSVG(text) {
+  const warnings = new Set();
+  const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+  if (doc.querySelector('parsererror')) throw new Error('This file isn\'t valid SVG.');
+  let root = doc.documentElement.localName === 'svg' ? doc.documentElement : doc.querySelector('svg');
+  if (!root) throw new Error('No <svg> found in this file.');
+  root.querySelectorAll('script,foreignObject,iframe').forEach(x => x.remove());
+  for (const el of [root, ...root.querySelectorAll('*')]) for (const a of [...el.attributes]) if (/^on/i.test(a.name) || /javascript:/i.test(a.value)) el.removeAttribute(a.name);
+  const host = $('#svgHost'); const svg = document.importNode(root, true); host.appendChild(svg);
+  try {
+    let vb = null; const v = svg.viewBox && svg.viewBox.baseVal;
+    if (v && v.width > 0 && v.height > 0) vb = { x: v.x, y: v.y, w: v.width, h: v.height };
+    else { const w = parseFloat(svg.getAttribute('width')), h = parseFloat(svg.getAttribute('height')); if (w > 0 && h > 0) vb = { x: 0, y: 0, w, h }; }
+    // resolve <use>
+    for (let guard = 0; guard < 12; guard++) {
+      const uses = svg.querySelectorAll('use'); if (!uses.length) break;
+      for (const u of uses) {
+        const href = u.getAttribute('href') || u.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || '';
+        let ref = null; if (href[0] === '#') { try { ref = svg.querySelector('[id="' + CSS.escape(href.slice(1)) + '"]'); } catch (e) { } }
+        const g = document.createElementNS(NS, 'g');
+        for (const a of [...u.attributes]) if (!['x', 'y', 'href', 'xlink:href', 'width', 'height', 'transform', 'id'].includes(a.name)) g.setAttribute(a.name, a.value);
+        g.setAttribute('transform', (u.getAttribute('transform') || '') + ` translate(${parseFloat(u.getAttribute('x')) || 0} ${parseFloat(u.getAttribute('y')) || 0})`);
+        if (ref && !ref.contains(u)) { const c = ref.cloneNode(true); c.removeAttribute('id'); if (c.localName === 'symbol') { const gg = document.createElementNS(NS, 'g'); while (c.firstChild) gg.appendChild(c.firstChild); g.appendChild(gg); } else g.appendChild(c); }
+        u.replaceWith(g);
+      }
+    }
+    const contours = [], hole = [];
+    const walk = (node, m) => {
+      for (const el of node.children) {
+        const tag = el.localName;
+        if (SKIP.has(tag)) continue;
+        if (tag === 'text') { warnings.add('text'); continue; }
+        if (tag === 'image') { warnings.add('image'); continue; }
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none') continue;
+        let mm = m; const t = el.transform && el.transform.baseVal;
+        if (t && t.numberOfItems) { const c = t.consolidate().matrix; mm = FE.mul(m, [c.a, c.b, c.c, c.d, c.e, c.f]); }
+        if (tag === 'svg') { mm = FE.mul(mm, [1, 0, 0, 1, parseFloat(el.getAttribute('x')) || 0, parseFloat(el.getAttribute('y')) || 0]); walk(el, mm); continue; }
+        if (tag === 'g' || tag === 'a' || tag === 'switch') { walk(el, mm); continue; }
+        const d = shapeD(el, tag); if (d == null) { if (tag === 'line' && cs.stroke !== 'none') warnings.add('stroke'); continue; }
+        const fill = cs.fill, sw = parseFloat(cs.strokeWidth) || 0, stroked = cs.stroke && cs.stroke !== 'none' && sw > 0;
+        const filled = fill && fill !== 'none' && parseFloat(cs.fillOpacity) !== 0 && cs.visibility !== 'hidden' && parseFloat(cs.opacity) !== 0;
+        if (!filled) { if (stroked) warnings.add('stroke'); continue; }
+        if (stroked && cs.strokeOpacity !== '0') warnings.add('strokeExtra');
+        const white = isWhite(fill);
+        const cc = FE.parsePath(d).map(c => FE.xform(c, mm));
+        if (white && vb) { const b = FE.bbox(cc); if (b && b.w * b.h >= 0.85 * vb.w * vb.h) continue; }
+        for (const c of cc) { contours.push(c); hole.push(white); }
+      }
+    };
+    walk(svg, FE.I);
+    const flipped = contours.map(c => FE.xform(c, [1, 0, 0, -1, 0, 0]));
+    const span = (() => { const b = FE.bbox(flipped); return b ? Math.max(b.w, b.h) : 1; })();
+    const fixed = FE.fixDirections(flipped, { holeOnly: hole, minArea: span * span * 1e-7 });
+    if (!fixed.length) warnings.add('empty');
+    return { fixed, vb, bb: FE.bbox(fixed), warnings: [...warnings] };
+  } finally { host.removeChild(svg); }
+}
+function ensureParsed(cp) {
+  const g = S.glyphs[cp]; if (!g) return null;
+  if (P[cp] && P[cp].svg === g.svg) return P[cp];
+  try { P[cp] = { svg: g.svg, ...importSVG(g.svg) }; } catch (e) { P[cp] = { svg: g.svg, fixed: [], bb: null, vb: null, warnings: ['empty'], error: e.message }; }
+  return P[cp];
+}
+
+/* ================= placement ================= */
+const M = () => S.metrics;
+function catOf(cp) {
+  const ch = chr(cp);
+  if (PALIGN[ch]) return PALIGN[ch];
+  if (COMB.has(cp)) return BELOW.has(cp) ? 'below' : (cp === 0x327 || cp === 0x328) ? 'below0' : 'above';
+  if (/\p{Lu}/u.test(ch)) return ch === 'Q' ? 'captop' : 'base';
+  if (/\p{Ll}/u.test(ch)) { if (DESC_X.has(ch)) return 'xtop'; if (DESC_BOTH.has(ch)) return 'desc'; }
+  return 'base';
+}
+function targetH(cp) {
+  const ch = chr(cp), m = M();
+  if (/\p{Lu}/u.test(ch) || /\p{Nd}/u.test(ch)) return m.cap;
+  if (/\p{Ll}/u.test(ch)) { if (DESC_X.has(ch)) return m.x - m.desc; if (DESC_BOTH.has(ch)) return m.asc - m.desc; if (ASC.has(ch)) return m.asc; return m.x; }
+  return null;
+}
+const raw = cp => { const p = S.glyphs[cp] && ensureParsed(cp); return p && p.fixed.length && p.bb && p.bb.h > 0 ? p : null; };
+function unitScale() {
+  if ('U' in G) return G.U;
+  const m = M(), tryRef = (chars, T) => { for (const ch of chars) { const p = raw(ch.codePointAt(0)); if (p) return T / p.bb.h; } return null; };
+  G.U = tryRef('HIETLFNKXZ', m.cap) ?? tryRef('xzvwunmr', m.x) ?? tryRef('1475', m.cap);
+  if (G.U == null) { const arr = Object.keys(S.glyphs).map(Number).filter(cp => raw(cp) && targetH(cp)).map(cp => targetH(cp) / raw(cp).bb.h).sort((a, b) => a - b); G.U = arr.length ? arr[arr.length >> 1] : null; }
+  return G.U;
+}
+function fitMedian() {
+  if ('UF' in G) return G.UF;
+  const arr = Object.keys(S.glyphs).map(Number).filter(cp => raw(cp) && targetH(cp)).map(cp => targetH(cp) / raw(cp).bb.h).sort((a, b) => a - b);
+  return (G.UF = arr.length ? arr[arr.length >> 1] : null);
+}
+function topOf(cp, def) { G.busy = G.busy || new Set(); if (G.busy.has(cp)) return def; G.busy.add(cp); const r = S.glyphs[cp] && resolve(cp); G.busy.delete(cp); if (r && r.contours.length) { const b = FE.bbox(r.contours); if (b) return b.y1; } return def; }
+function descBottom() {
+  if ('DB' in G) return G.DB;
+  G.DB = M().desc * 0.92; let v = null; for (const ch of 'pqgy') { const cp = ch.codePointAt(0); if (raw(cp)) { const b = FE.bbox(resolve(cp).contours); if (b && (v == null || b.y0 < v)) v = b.y0; } }
+  return (G.DB = v ?? M().desc * 0.92);
+}
+function alignDy(align, bb, cp) {
+  const m = M(), mid = (bb.y0 + bb.y1) / 2, ch = chr(cp);
+  switch (align) {
+    case 'xtop': return m.x - bb.y1;
+    case 'captop': if (ch === 'Q' && raw(0x4F) && m.overshoot) return topOf(0x4F, m.cap) - bb.y1; return m.cap - bb.y1;
+    case 'desc': return descBottom() - bb.y0;
+    case 'mid': return m.x / 2 - mid;
+    case 'capmid': return m.cap / 2 - mid;
+    case 'above': return m.x + m.accentGap - bb.y0;
+    case 'below': return -m.accentGap - bb.y1;
+    case 'below0': return m.accentGap * 0.25 - bb.y1;
+    case 'comma': return (cp === 0x2C ? topOf(0x2E, m.cap * 0.14) : m.cap * 0.14) - bb.y1;
+    case 'semicolon': return topOf(0x3A, m.x) - bb.y1;
+    default: {
+      const T = targetH(cp);
+      if (m.overshoot && ROUND.has(ch) && T && bb.h >= T * 0.985 && bb.h <= T * 1.1) return T / 2 - mid;
+      return -bb.y0;
+    }
+  }
+}
+function placeUpload(cp) {
+  const p = raw(cp); if (!p) return null;
+  const g = S.glyphs[cp], a = g.adj || {}, m = M();
+  const lsb = a.lsb ?? m.lsb, rsb = a.rsb ?? m.rsb;
+  if (m.mode === 'artboard' && p.vb) {
+    const U = (m.asc - m.desc) / p.vb.h * (a.scale || 100) / 100;
+    // flipped coords: svg y -> -y ; artboard top (-vb.y) -> asc
+    let cs = p.fixed.map(c => FE.xform(c, [U, 0, 0, U, -p.vb.x * U, m.asc + p.vb.y * U + (a.dy || 0)]));
+    let adv = p.vb.w * U;
+    if (a.lsb != null || a.rsb != null) { const b = FE.bbox(cs); cs = cs.map(c => FE.xform(c, [1, 0, 0, 1, lsb - b.x0, 0])); adv = lsb + b.w + rsb; }
+    return { contours: cs, advance: adv };
+  }
+  let s = m.mode === 'fit' ? (targetH(cp) ? targetH(cp) / p.bb.h : fitMedian()) : unitScale();
+  if (!s) s = (targetH(cp) || m.cap) / p.bb.h;
+  s *= (m.scale / 100) * ((a.scale || 100) / 100);
+  const bb = { x0: p.bb.x0 * s, y0: p.bb.y0 * s, x1: p.bb.x1 * s, y1: p.bb.y1 * s, w: p.bb.w * s, h: p.bb.h * s };
+  const align = a.align && a.align !== 'auto' ? a.align : catOf(cp);
+  const dy = alignDy(align, bb, cp) + (a.dy || 0);
+  return { contours: p.fixed.map(c => FE.xform(c, [s, 0, 0, s, lsb - bb.x0, dy])), advance: lsb + bb.w + rsb };
+}
+function markOutline(mk, stack) {
+  if (raw(mk)) return placeUpload(mk).contours;
+  const sp = COMB2SP[mk]; if (sp) { const r = resolve(sp, stack); if (r && r.contours.length) return r.contours; }
+  return null;
+}
+function compose(cp, stack) {
+  const parts = [...chr(cp).normalize('NFD')].map(c => c.codePointAt(0));
+  if (parts.length < 2) return null;
+  let baseCp = parts[0]; const marks = parts.slice(1), m = M();
+  if (marks.some(k => ABOVE.has(k)) && DOTLESS[baseCp] && DOTLESS[baseCp] !== baseCp) { const d = resolve(DOTLESS[baseCp], stack); if (d && d.contours.length) baseCp = DOTLESS[baseCp]; }
+  const base = resolve(baseCp, stack); if (!base || !base.contours.length) return null;
+  const B = FE.bbox(base.contours); let top = B.y1, bot = B.y0; const gap = m.accentGap, cx = (B.x0 + B.x1) / 2;
+  const out = base.contours.map(FE.cloneC);
+  for (const mk of marks) {
+    const mo = markOutline(mk, stack); if (!mo) return null;
+    const mb = FE.bbox(mo); if (!mb) return null;
+    let dx, dy;
+    if (mk === 0x30C && CARON_SIDE.has(baseCp)) { dx = B.x1 + gap * 0.4 - mb.x0; dy = B.y1 - mb.y1; }
+    else if (ABOVE.has(mk)) { dx = cx - (mb.x0 + mb.x1) / 2; dy = top + gap - mb.y0; top += gap + mb.h; }
+    else if (mk === 0x327) { dx = cx - (mb.x0 + mb.x1) / 2; dy = gap * 0.25 - mb.y1; }
+    else if (mk === 0x328) { dx = B.x1 - mb.x1 - B.w * 0.04; dy = gap * 0.25 - mb.y1; }
+    else if (mk === 0x31B) { dx = B.x1 - mb.x0 - mb.w * 0.35; dy = B.y1 - mb.y1 + mb.h * 0.3; }
+    else { dx = cx - (mb.x0 + mb.x1) / 2; dy = bot - gap - mb.y1; bot -= gap + mb.h; }
+    for (const c of mo) out.push(FE.xform(c, [1, 0, 0, 1, dx, dy]));
+  }
+  return { contours: out, advance: base.advance, kind: 'auto', how: 'Built from ' + parts.map(chr).map(c => COMB.has(c.codePointAt(0)) && COMB2SP[c.codePointAt(0)] ? chr(COMB2SP[c.codePointAt(0)]) : c).join(' + ') };
+}
+const mirror = r => { const a = r.advance; return r.contours.map(c => FE.reverseContour(FE.mapContour(c, (x, y) => [a - x, y]))); };
+const DERIVE = {
+  0x131: st => { const r = resolve(0x69, st); if (!r) return null; const cs = r.contours.filter(c => { const b = FE.bbox([c]); return b && b.y0 < M().x * 0.7; }); return cs.length && cs.length < r.contours.length ? { contours: cs, advance: r.advance, how: 'Made from i without its dot' } : null; },
+  0x237: st => { const r = resolve(0x6A, st); if (!r) return null; const cs = r.contours.filter(c => { const b = FE.bbox([c]); return b && b.y0 < M().x * 0.7; }); return cs.length && cs.length < r.contours.length ? { contours: cs, advance: r.advance, how: 'Made from j without its dot' } : null; },
+  0x254: st => { const r = resolve(0x63, st); return r ? { contours: mirror(r), advance: r.advance, how: 'Mirrored c' } : null; },
+  0x186: st => { const r = resolve(0x43, st); return r ? { contours: mirror(r), advance: r.advance, how: 'Mirrored C' } : null; },
+  0x2BC: st => { const r = resolve(0x2019, st) || resolve(0x27, st); return r ? { contours: r.contours, advance: r.advance, how: 'Reuses your apostrophe' } : null; },
+  0x2019: st => { const r = resolve(0x2C, st); if (!r) return null; const b = FE.bbox(r.contours); const dy = M().cap - b.y1; return { contours: r.contours.map(c => FE.xform(c, [1, 0, 0, 1, 0, dy])), advance: r.advance, how: 'Your comma, raised' }; },
+  0x2018: st => { const r = resolve(0x2019, st); if (!r) return null; const b = FE.bbox(r.contours), cx = (b.x0 + b.x1), cy = (b.y0 + b.y1); return { contours: r.contours.map(c => FE.mapContour(c, (x, y) => [cx - x, cy - y])), advance: r.advance, how: 'Your ’ turned upside down' }; },
+  0x201D: st => { const r = resolve(0x2019, st); if (!r) return null; const b = FE.bbox(r.contours), off = b.w * 1.35; return { contours: [...r.contours.map(FE.cloneC), ...r.contours.map(c => FE.xform(c, [1, 0, 0, 1, off, 0]))], advance: r.advance + off, how: 'Two of your ’' }; },
+  0x201C: st => { const r = resolve(0x2018, st); if (!r) return null; const b = FE.bbox(r.contours), off = b.w * 1.35; return { contours: [...r.contours.map(FE.cloneC), ...r.contours.map(c => FE.xform(c, [1, 0, 0, 1, off, 0]))], advance: r.advance + off, how: 'Two of your ‘' }; },
+  0x201A: st => { const r = resolve(0x2C, st); return r ? { contours: r.contours, advance: r.advance, how: 'Reuses your comma' } : null; },
+  0x201E: st => { const r = resolve(0x201D, st); if (!r) return null; const b = FE.bbox(r.contours), t = topOf(0x2C, M().cap * 0.14); return { contours: r.contours.map(c => FE.xform(c, [1, 0, 0, 1, 0, t - b.y1])), advance: r.advance, how: 'Your ” lowered to the baseline' }; },
+  0x2013: st => dash(st, 0.5, 'Your hyphen, stretched'), 0x2014: st => dash(st, 1, 'Your hyphen, stretched'),
+  0xB7: st => { const r = resolve(0x2E, st); if (!r) return null; const b = FE.bbox(r.contours), dy = M().x / 2 - (b.y0 + b.y1) / 2; return { contours: r.contours.map(c => FE.xform(c, [1, 0, 0, 1, 0, dy])), advance: r.advance, how: 'Your period, raised' }; },
+  0x2026: st => { const r = resolve(0x2E, st); if (!r) return null; const a = r.advance; return { contours: [0, 1, 2].flatMap(k => r.contours.map(c => FE.xform(c, [1, 0, 0, 1, k * a, 0]))), advance: 3 * a, how: 'Three of your periods' }; }
+};
+function dash(st, em, how) {
+  const r = resolve(0x2D, st); if (!r) return null; const b = FE.bbox(r.contours), m = M(); if (!b || b.w <= 0) return null;
+  const w = 1000 * em - m.lsb - m.rsb, k = w / b.w;
+  return { contours: r.contours.map(c => FE.mapContour(c, (x, y) => [m.lsb + (x - b.x0) * k, y])), advance: 1000 * em, how };
+}
+function resolve(cp, stack = new Set()) {
+  if (cache.has(cp)) return cache.get(cp);
+  if (stack.has(cp)) return null;
+  stack.add(cp);
+  let r = null;
+  if (raw(cp)) r = { ...placeUpload(cp), kind: 'up' };
+  else if (COMB.has(cp)) {
+    const mo = markOutline(cp, stack);
+    if (mo && mo.length) { const b = FE.bbox(mo), o = resolve(0x6F, stack) || resolve(0x6E, stack), w = o ? o.advance : 500; const dx = -w / 2 - (b.x0 + b.x1) / 2; r = { contours: mo.map(c => FE.xform(c, [1, 0, 0, 1, dx, 0])), advance: 0, kind: 'auto', how: 'Combining version of ' + chr(COMB2SP[cp] || cp) }; }
+  } else {
+    if (S.auto.lookalikes && LOOK[cp]) { const b = resolve(LOOK[cp], stack); if (b && b.contours.length) r = { contours: b.contours, advance: b.advance, kind: 'auto', how: 'Reuses your ' + chr(LOOK[cp]) }; }
+    if (!r && S.auto.derive && DERIVE[cp]) { const d = DERIVE[cp](stack); if (d) r = { ...d, kind: 'auto' }; }
+    if (!r && S.auto.composites) r = compose(cp, stack);
+  }
+  stack.delete(cp);
+  cache.set(cp, r);
+  return r;
+}
+function needs(cp) { // what to upload to make this glyph possible
+  const out = new Set();
+  if (LOOK[cp] && S.auto.lookalikes) out.add(LOOK[cp]);
+  const parts = [...chr(cp).normalize('NFD')].map(c => c.codePointAt(0));
+  if (parts.length > 1 && S.auto.composites) for (const p of parts) { const q = COMB2SP[p] || p; if (!resolve(q)) out.add(q); }
+  if (COMB2SP[cp]) out.add(COMB2SP[cp]);
+  return [...out].filter(c => c !== cp && !resolve(c));
+}
+
+/* ================= glyph list / font object ================= */
+// Capitals-only fonts: lowercase codepoints point at the capital glyph (unless the user uploaded their own)
+function capsMapped(cp) {
+  if (S.caseMode !== 'upper' || S.glyphs[cp]) return null;
+  if (cp === 0x237) return -1;
+  const ch = chr(cp); if (!/\p{Ll}/u.test(ch)) return null;
+  const u = ch.toUpperCase(); return [...u].length === 1 && u !== ch ? u.codePointAt(0) : null;
+}
+const shown = cp => capsMapped(cp) == null;
+function activeCps(all) {
+  const seen = new Set(), out = [];
+  for (const set of SETS) if (S.sets[set.id]) for (const cp of set.cps) if (!seen.has(cp)) { seen.add(cp); out.push(cp); }
+  for (const cp of S.custom) if (!seen.has(cp)) { seen.add(cp); out.push(cp); }
+  for (const k of Object.keys(S.glyphs)) { const cp = +k; if (!seen.has(cp)) { seen.add(cp); out.push(cp); } }
+  return all ? out : out.filter(shown);
+}
+const STYLE = () => STYLES.find(s => s[0] === S.meta.style) || STYLES[6];
+function licenseText() {
+  const m = S.meta, who = m.designer || 'the designer';
+  return { arr: `Copyright © ${new Date().getFullYear()} ${who}. All rights reserved. Contact the designer for licensing.`, ofl: 'This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org', personal: `Free for personal, non-commercial use. For commercial use, contact ${who}.`, custom: m.licenseText }[m.license] || '';
+}
+function fontObj() {
+  const m = M(), meta = S.meta, st = STYLE();
+  const glyphs = [{ name: 'space', unicodes: [32, 0xA0], advance: m.space, contours: [], cp: 32 }];
+  const idx = new Map([[32, 0], [0xA0, 0]]);
+  const cps = activeCps().filter(cp => cp !== 32 && cp !== 0xA0).sort((a, b) => a - b);
+  for (const cp of cps) {
+    const r = resolve(cp); if (!r || !r.contours.length) continue;
+    idx.set(cp, glyphs.length);
+    glyphs.push({ name: (cp > 0xFFFF ? 'u' : 'uni') + hex(cp), unicodes: [cp], advance: r.advance, contours: r.contours, cp });
+  }
+  if (S.caseMode === 'upper') for (const cp of [...R(97, 122), ...activeCps(true)]) { const u = capsMapped(cp); if (u > 0 && idx.has(u) && !idx.has(cp)) { const gi = idx.get(u); glyphs[gi].unicodes.push(cp); idx.set(cp, gi); } }
+  const kerning = [];
+  for (const k of S.kern) { const a = idx.get(k.a.codePointAt(0)), b = idx.get(k.b.codePointAt(0)); if (a != null && b != null && a !== 0 && b !== 0 && k.v) kerning.push({ l: a, r: b, v: k.v }); }
+  return {
+    familyName: (meta.family || 'Untitled').trim(), styleName: st[0], version: meta.version || '1.000', designer: meta.designer, designerURL: meta.url,
+    copyright: meta.copyright || (meta.designer ? `Copyright © ${new Date().getFullYear()} ${meta.designer}` : ''), license: licenseText(), licenseURL: meta.license === 'ofl' ? 'https://openfontlicense.org' : '',
+    vendor: 'TPLY', upm: 1000, ascender: Math.max(m.asc, m.cap), descender: Math.min(m.desc, 0), lineGap: Math.max(0, m.gap), capHeight: m.cap, xHeight: S.caseMode === 'upper' ? m.cap : m.x,
+    weightClass: st[1], italic: st[2], bold: st[1] === 700, italicAngle: 0, glyphs, kerning
+  };
+}
+
+/* ================= variable font ================= */
+const VAXES = [{ tag: 'slnt', name: 'Slant', min: -10, def: 0, max: 0, step: 0.5 }, { tag: 'wdth', name: 'Width', min: 75, def: 100, max: 125, step: 1 }, { tag: 'wght', name: 'Weight', min: 100, max: 900, step: 1 }, { tag: 'GRAD', name: 'Grade', min: 0, def: 0, max: 100, step: 1 }, { tag: 'ROND', name: 'Roundness', min: 0, def: 0, max: 100, step: 1 }, { tag: 'opsz', name: 'Optical size', min: 8, def: 144, max: 144, step: 1 }];
+const axDef = a => a.tag === 'wght' ? STYLE()[1] : a.def;
+const VV = {};
+const varFamily = () => (S.variable.family || '').trim() || (S.meta.family || 'Untitled').trim() + ' Flex';
+function varFontObj() {
+  const axes = VAXES.filter(a => S.variable.axes[a.tag]).map(a => ({ tag: a.tag, min: a.min, def: axDef(a), max: a.max }));
+  if (!axes.length) return null;
+  const f = fontObj(), w = STYLE()[1];
+  f.familyName = varFamily(); f.styleName = (STYLES.find(s => s[1] === w && !s[2]) || ['Regular'])[0];
+  f.italic = false; f.bold = w === 700; f.variable = { axes };
+  return f;
+}
+let vT = null, vface = null, vseq = 0;
+function scheduleVar() { if (tab !== 'variable') return; clearTimeout(vT); vT = setTimeout(buildVarPreview, 350); }
+async function buildVarPreview() {
+  const f = varFontObj();
+  if (!f || f.glyphs.length < 2) { $('#varStatus').textContent = f ? 'Upload some letters first' : 'Turn on at least one axis'; document.documentElement.style.setProperty('--vfont', 'sans-serif'); return; }
+  $('#varStatus').textContent = 'Building variable font…';
+  try {
+    const sf = FE.buildSfnt(f, 'ttf'), fam = 'TypePlayVar' + (++vseq), ff = new FontFace(fam, sf.bytes.buffer.slice(0));
+    await ff.load(); document.fonts.add(ff); if (vface) document.fonts.delete(vface); vface = ff;
+    document.documentElement.style.setProperty('--vfont', `'${fam}'`);
+    $('#varStatus').textContent = `${f.familyName} · ${f.variable.axes.length} axes · ${(sf.bytes.length / 1024).toFixed(0)} KB`;
+  } catch (e) { console.error(e); $('#varStatus').textContent = 'Could not build the variable font: ' + e.message; }
+}
+function applyVV() {
+  const on = VAXES.filter(a => S.variable.axes[a.tag]);
+  const css = on.map(a => `'${a.tag}' ${VV[a.tag] ?? axDef(a)}`).join(', ');
+  document.documentElement.style.setProperty('--vfs', css || 'normal');
+  $('#varCss').textContent = css ? 'font-variation-settings: ' + css : '';
+}
+function renderVariable() {
+  $('#varOn').checked = !!S.variable.on;
+  const fam = $('#varFam'); if (document.activeElement !== fam) { fam.value = S.variable.family || ''; fam.placeholder = (S.meta.family || 'My Font') + ' Flex'; }
+  $('#varAxes').innerHTML = VAXES.map(a => { const on = !!S.variable.axes[a.tag], v = VV[a.tag] ?? axDef(a); return `<div class="ax${on ? '' : ' off'}"><div class="row"><label><input type="checkbox" data-axon="${a.tag}" ${on ? 'checked' : ''}>${a.name} <small>${a.tag} · ${a.min} to ${a.max}</small></label><input class="f axn" type="number" data-axv="${a.tag}" min="${a.min}" max="${a.max}" step="${a.step}" value="${v}" ${on ? '' : 'disabled'} aria-label="${a.name} value"></div><input type="range" data-axr="${a.tag}" min="${a.min}" max="${a.max}" step="${a.step}" value="${v}" ${on ? '' : 'disabled'} aria-label="${a.name}"></div>`; }).join('');
+  const w = S.variable.axes.wght, sl = S.variable.axes.slnt, names = [];
+  if (w) [[100, 'Thin'], [300, 'Light'], [400, 'Regular'], [500, 'Medium'], [700, 'Bold'], [900, 'Black']].forEach(([v, n]) => names.push([n, { wght: v, slnt: 0 }]));
+  if (sl) names.push(['Italic', { slnt: -10 }]);
+  if (S.variable.axes.ROND) names.push(['Rounded', { ROND: 100 }]);
+  if (S.variable.axes.wdth) names.push(['Condensed', { wdth: 75 }], ['Expanded', { wdth: 125 }]);
+  $('#varInst').innerHTML = names.map(([n, o], i) => `<button class="chip" data-vi="${i}">${n}</button>`).join('');
+  renderVariable.names = names;
+  applyVV(); scheduleVar();
+}
+function setAxis(tag, v) { VV[tag] = v; const n = document.querySelector(`[data-axv="${tag}"]`), r = document.querySelector(`[data-axr="${tag}"]`); if (n && document.activeElement !== n) n.value = v; if (r) r.value = v; applyVV(); }
+
+/* ================= live preview font ================= */
+let prevT = null, face = null, seq = 0, lastCount = 0;
+function schedulePreview() { clearTimeout(prevT); prevT = setTimeout(buildPreview, 180); }
+async function buildPreview() {
+  const f = fontObj(); lastCount = f.glyphs.length - 1;
+  if (lastCount < 1) { document.documentElement.style.setProperty('--live', 'sans-serif'); $('#liveStatus').textContent = 'Upload a letter to start your font'; return; }
+  try {
+    const sf = FE.buildSfnt(f, 'ttf'); const fam = 'TypePlayLive' + (++seq);
+    let ff = new FontFace(fam, sf.bytes.buffer.slice(0));
+    try { await ff.load(); } catch (e) { let b = ''; const u = sf.bytes; for (let i = 0; i < u.length; i += 8192) b += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); ff = new FontFace(fam, `url(data:font/ttf;base64,${btoa(b)})`); await ff.load(); }
+    document.fonts.add(ff); if (face) document.fonts.delete(face); face = ff;
+    document.documentElement.style.setProperty('--live', `'${fam}'`);
+    $('#liveStatus').textContent = `Live font · ${lastCount} glyph${lastCount === 1 ? '' : 's'} · ${(sf.bytes.length / 1024).toFixed(0)} KB`;
+  } catch (e) { console.error(e); $('#liveStatus').textContent = 'Preview failed: ' + e.message; }
+}
+
+/* ================= rendering helpers ================= */
+const flip = (x, y) => [x, -y];
+function glyphSVG(r, opts = {}) {
+  const m = M(), top = Math.max(m.asc, m.cap) + 60, bot = Math.min(m.desc, 0) - 60;
+  const b = r && r.contours.length ? FE.bbox(r.contours) : null;
+  let x0 = Math.min(0, b ? b.x0 : 0) - 40, x1 = Math.max(r ? r.advance : 500, b ? b.x1 : 0) + 40;
+  const y0 = -Math.max(top, b ? b.y1 + 40 : 0), y1 = -Math.min(bot, b ? b.y0 - 40 : 0);
+  if (opts.square) { const w = x1 - x0, h = y1 - y0; if (w < h) { x0 -= (h - w) / 2; x1 += (h - w) / 2; } }
+  let g = '';
+  if (opts.guides) {
+    const lines = [['Ascender', m.asc], ['Cap height', m.cap], ['x-height', m.x], ['Baseline', 0], ['Descender', m.desc]];
+    const sw = (y1 - y0) / 300;
+    for (const [n, v] of lines) g += `<line x1="${x0}" x2="${x1}" y1="${-v}" y2="${-v}" stroke="var(--${v === 0 ? 'red' : 'guide'})" stroke-width="${sw * (v === 0 ? 1.4 : 1)}"/>` + (opts.labels ? `<text x="${x0 + sw * 6}" y="${-v - sw * 5}" font-size="${sw * 11}" fill="var(--mute)" font-family="Archivo,sans-serif">${n}</text>` : '');
+    if (r && opts.bearings) g += `<line x1="0" x2="0" y1="${y0}" y2="${y1}" stroke="var(--guide)" stroke-dasharray="${sw * 4}" stroke-width="${sw}"/><line x1="${r.advance}" x2="${r.advance}" y1="${y0}" y2="${y1}" stroke="var(--guide)" stroke-dasharray="${sw * 4}" stroke-width="${sw}"/>`;
+  } else g += `<line x1="${x0}" x2="${x1}" y1="0" y2="0" stroke="var(--guide)" stroke-width="${(y1 - y0) / 120}"/>`;
+  const d = r && r.contours.length ? FE.toPathD(r.contours, flip) : '';
+  return `<svg viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${g}<path d="${d}" fill="var(--ink)" fill-rule="nonzero"/></svg>`;
+}
+const label = cp => { const ch = chr(cp); return COMB.has(cp) ? '◌' + ch : ch; };
+function describe(cp) {
+  const ch = chr(cp);
+  if (cp >= 65 && cp <= 90) return 'Capital ' + ch; if (cp >= 97 && cp <= 122) return 'Lowercase ' + ch; if (cp >= 48 && cp <= 57) return 'Figure ' + ch;
+  const names = { 0x60: 'Grave accent', 0xB4: 'Acute accent', 0x2C6: 'Circumflex', 0x2DC: 'Tilde', 0xA8: 'Diaeresis (umlaut)', 0x2DA: 'Ring', 0xB8: 'Cedilla', 0x2C7: 'Caron (háček)', 0x2D8: 'Breve', 0xAF: 'Macron', 0x2D9: 'Dot above', 0x2DB: 'Ogonek', 0x2DD: 'Double acute', 0x323: 'Dot below (Yoruba ẹ ọ ṣ)', 0x326: 'Comma below', 0x31B: 'Horn (Vietnamese ơ ư)', 0x131: 'Dotless i', 0x237: 'Dotless j', 0x2C: 'Comma', 0x2E: 'Period', 0x2D: 'Hyphen', 0x27: 'Apostrophe', 0x22: 'Quote' };
+  return names[cp] || (COMB.has(cp) ? 'Combining mark' : 'Character ' + ch);
+}
+
+/* ================= views ================= */
+function guidedOrder() { return activeCps().filter(cp => !COMB.has(cp) || cp === 0x323 || cp === 0x326 || cp === 0x31B); }
+function nextTarget() {
+  const ord = guidedOrder();
+  if (pointer != null && ord.includes(pointer) && !S.glyphs[pointer]) return pointer;
+  return ord.find(cp => !S.glyphs[cp] && !resolve(cp)) ?? ord.find(cp => !S.glyphs[cp]) ?? null;
+}
+function renderGuide() {
+  const cp = nextTarget(), m = M();
+  if (cp == null) { $('#nextName').textContent = 'Every slot is filled'; $('#nextHint').textContent = 'Turn on more languages, or export your font'; $('#dropArt').innerHTML = glyphSVG(null, { guides: true, labels: true }); return; }
+  $('#nextName').textContent = 'Next up: ' + label(cp);
+  $('#nextHint').textContent = describe(cp) + ' · U+' + hex(cp) + ' · drop an SVG here or choose one';
+  const top = Math.max(m.asc, m.cap) + 80, bot = m.desc - 80, h = top - bot, w = h * 1.4;
+  let g = '';
+  for (const [n, v] of [['Ascender', m.asc], ['Cap height', m.cap], ['x-height', m.x], ['Baseline', 0], ['Descender', m.desc]]) g += `<line x1="${-w / 2}" x2="${w / 2}" y1="${-v}" y2="${-v}" stroke="var(--${v === 0 ? 'red' : 'guide'})" stroke-width="${v === 0 ? 3 : 2}"/><text x="${-w / 2 + 16}" y="${-v - 10}" font-size="26" fill="var(--mute)" font-family="Archivo,sans-serif">${n}</text>`;
+  const ghost = `<text x="0" y="0" text-anchor="middle" font-size="${m.cap * 1.42}" fill="var(--guide)" font-family="Archivo,system-ui,sans-serif" font-weight="500">${esc(chr(cp))}</text>`;
+  $('#dropArt').innerHTML = `<svg viewBox="${-w / 2} ${-top} ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${g}${ghost}</svg>`;
+}
+function setStats(set) {
+  let up = 0, au = 0; const cps = set.cps.filter(shown); for (const cp of cps) { if (raw(cp)) up++; else if (resolve(cp)) au++; }
+  return { up, au, n: cps.length };
+}
+function renderProgress() {
+  $$('#caseSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.case === S.caseMode));
+  $('#caseHint').textContent = S.caseMode === 'upper' ? 'Lowercase keys type your capitals, so the font always shows capitals, with or without Caps Lock. You don\'t need to upload lowercase letters.' : 'Your font has separate capital and lowercase letters.';
+  $('#progress').innerHTML = SETS.filter(s => S.sets[s.id] && setStats(s).n).map(s => { const t = setStats(s); return `<div class="prow"><span>${esc(s.name)}</span><span class="meter" aria-hidden="true"><i style="width:${t.up / t.n * 100}%"></i><i class="a" style="width:${t.au / t.n * 100}%"></i></span><span style="font-variant-numeric:tabular-nums;color:var(--mute)">${t.up + t.au}/${t.n}</span></div>`; }).join('') + `<div style="font-size:13px;color:var(--mute)">Black: uploaded · Red: built automatically</div>`;
+}
+function tileHTML(cp) {
+  const r = resolve(cp), p = S.glyphs[cp] ? P[cp] : null, w = p && p.warnings.length;
+  const cls = r ? (r.kind === 'up' ? 'up' : 'auto') : 'miss';
+  return `<button class="tile ${cls}${selCp === cp ? ' sel' : ''}" data-cp="${cp}" title="${esc(describe(cp))} · U+${hex(cp)}">${w ? '<span class="bd w">!</span>' : r && r.kind === 'auto' ? '<span class="bd">AUTO</span>' : ''}${r ? glyphSVG(r) : `<span class="gh">${esc(label(cp))}</span>`}<span class="lb"><span>${esc(label(cp))}</span><span>${hex(cp)}</span></span></button>`;
+}
+function renderGlyphs() {
+  renderGuide(); renderProgress();
+  const seen = new Set(), secs = [];
+  const pass = cp => { const r = resolve(cp); if (filter === 'missing') return !r; if (filter === 'up') return r && r.kind === 'up'; if (filter === 'auto') return r && r.kind === 'auto'; return true; };
+  const group = (title, note, cps) => { const list = cps.filter(shown).filter(cp => !seen.has(cp) && (seen.add(cp), true)).filter(pass); if (list.length) secs.push(`<div class="sect"><h3>${esc(title)}</h3><small>${esc(note)}</small></div><div class="grid">${list.map(tileHTML).join('')}</div>`); };
+  for (const s of SETS) if (S.sets[s.id]) group(s.name, s.note, s.cps);
+  const extra = [...S.custom, ...Object.keys(S.glyphs).map(Number)];
+  group('Your extra characters', 'Added by you', extra);
+  $('#sections').innerHTML = secs.join('') || `<p class="lede">Nothing matches this filter.</p>`;
+}
+function renderFit() {
+  $$('#modes .mode').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === M().mode));
+  syncInputs();
+  const m = M(), word = [...(S.caseMode === 'upper' ? 'HOXGNBPA' : 'HOxgnbpa')].map(c => c.codePointAt(0));
+  let x = 0, paths = ''; const top0 = 0; const top = Math.max(m.asc, m.cap) + 130, bot = m.desc - 70;
+  for (const cp of word) { const r = resolve(cp); const adv = r ? r.advance : 520; if (r) paths += `<path transform="translate(${x} 0)" d="${FE.toPathD(r.contours, flip)}" fill="var(--ink)"/>`; else paths += `<text x="${x + adv / 2}" y="0" text-anchor="middle" font-size="${m.cap * 1.42}" fill="var(--guide)" font-family="Archivo,sans-serif">${esc(chr(cp))}</text>`; x += adv; }
+  const L = -60, W = x - L + 60, fs = W / 60; let g = '';
+  [['Ascender', m.asc, 1], ['Cap height', m.cap, 0], ['x-height', m.x, 1], ['Baseline', 0, 0], ['Descender', m.desc, 1]].forEach(([n, v, right]) => { g += `<line x1="${L}" x2="${x + 60}" y1="${-v}" y2="${-v}" stroke="var(--${v === 0 ? 'red' : 'guide'})" stroke-width="${W / 400}"/><text x="${right ? x + 50 : L + 10}" y="${-v - 10}" text-anchor="${right ? 'end' : 'start'}" font-size="${fs}" fill="var(--mute)" font-family="Archivo,sans-serif">${n}</text>`; });
+  $('#fitProof').innerHTML = `<svg viewBox="${L} ${-top} ${W} ${top - bot}" preserveAspectRatio="xMidYMid meet" aria-label="Proof of H O x g n b p a on the guide lines">${g}${paths}</svg>`;
+}
+const KCH = ['AV', 'AT', 'AY', 'AW', 'LT', 'LY', 'LV', 'PA', 'P.', 'F.', 'T.', 'To', 'Ta', 'Te', 'Ty', 'Vo', 'Va', 'Yo', 'Ya', 'Wa', 'r.', 'y.', 'v.', 'AC', 'AO', "L'"];
+function renderSpacing() {
+  syncInputs();
+  $('#kernChips').innerHTML = KCH.filter(p => !S.kern.some(k => k.a + k.b === p)).map(p => `<button class="chip" data-kp="${esc(p)}">${esc(p)}</button>`).join('');
+  const ctx = (a, b) => { const up = /\p{Lu}/u.test(a + b); return up ? `H${a}${b}H` : `n${a}${b}n`; };
+  $('#kernRows').innerHTML = S.kern.map((k, i) => `<tr><td><b>${esc(k.a + k.b)}</b></td><td class="pv">${esc(ctx(k.a, k.b))}</td><td><input class="f" type="number" step="5" value="${k.v}" data-kv="${i}" aria-label="Kerning for ${esc(k.a + k.b)}"></td><td><button class="btn sm" data-kd="${i}" aria-label="Remove pair">✕</button></td></tr>`).join('');
+  $('#kernEmpty').hidden = S.kern.length > 0;
+}
+function renderLangs() {
+  $('#setList').innerHTML = SETS.map(s => { const t = setStats(s); return `<div class="sw"><div class="t"><b>${esc(s.name)}</b><span>${esc(s.note)}</span>${S.sets[s.id] ? `<div class="langstat"><em>${t.up}</em> uploaded · <em>${t.au}</em> built automatically · <em>${t.n - t.up - t.au}</em> still to draw</div>` : ''}</div><input type="checkbox" class="tog" data-set="${s.id}" ${S.sets[s.id] ? 'checked' : ''} ${s.locked ? 'disabled' : ''} aria-label="${esc(s.name)}"></div>`; }).join('');
+  $$('[data-auto]').forEach(i => i.checked = !!S.auto[i.dataset.auto]);
+}
+const PRESETS = [['Pangram', 'The quick brown fox jumps over the lazy dog.\nSphinx of black quartz, judge my vow!'], ['Alphabet', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz\n0123456789 !?&@#%(.,:;)'], ['Yorùbá', 'Ẹ kú àárọ̀! Ọmọ ọba ṣe é dáradára.\nÌfẹ́ ni ọ̀rọ̀ ayé.'], ['Igbo', 'Ụtụtụ ọma. Ị̀ nọ̀ ọ́ọ́?'], ['Hausa', 'Ƙasa ɗaya, al\'umma ɗaya. Ɓarna ba kyau.'], ['Français', 'Voix ambiguë d\'un cœur qui, au zéphyr, préfère les jattes de kiwis.'], ['Deutsch', 'Falsches Üben von Xylophonmusik quält jeden größeren Zwerg.'], ['Polski', 'Zażółć gęślą jaźń.'], ['Tiếng Việt', 'Tiếng Việt có dấu thật đẹp.'], ['Ελληνικά', 'Ξεσκεπάζω την ψυχοφθόρα βδελυγμία.'], ['Русский', 'Съешь же ещё этих мягких французских булок.']];
+function renderTest() {
+  $('#presets').innerHTML = PRESETS.map((p, i) => `<button class="chip" data-pre="${i}">${esc(p[0])}</button>`).join('');
+  const sample = ($('#liveText').value || 'Handgloves').slice(0, 60);
+  $('#waterfall').innerHTML = [12, 16, 24, 36, 48, 72, 96].map(s => `<div style="font-size:${s}px"><small>${s}px</small>${esc(sample)}</div>`).join('');
+  const f = fontObj(); $('#charmap').textContent = f.glyphs.slice(1).map(g => COMB.has(g.cp) ? '' : chr(g.cp)).join('') || 'Nothing yet';
+}
+function renderExport() {
+  syncInputs();
+  $('#i-style').innerHTML = STYLES.map(s => `<option ${s[0] === S.meta.style ? 'selected' : ''}>${s[0]}</option>`).join('');
+  $('#licWrap').hidden = S.meta.license !== 'custom';
+  const f = fontObj(), checks = [], basic = SETS[0].cps.filter(shown), missingBasic = basic.filter(cp => !resolve(cp));
+  const uploaded = Object.keys(S.glyphs).length;
+  checks.push(uploaded ? ['ok', `${uploaded} glyph${uploaded === 1 ? '' : 's'} uploaded, ${f.glyphs.length - 1 - uploaded > 0 ? f.glyphs.length - 1 - uploaded : 0} built automatically`] : ['bad', 'No glyphs uploaded yet. Start on the Glyphs tab.']);
+  checks.push(missingBasic.length ? ['warn', `${missingBasic.length} basic letters or figures still missing: ${missingBasic.slice(0, 18).map(chr).join(' ')}${missingBasic.length > 18 ? ' …' : ''}`] : ['ok', S.caseMode === 'upper' ? 'All capitals A–Z and figures 0–9 are in' : 'All letters A–Z, a–z and 0–9 are in']);
+  if (S.caseMode === 'upper') checks.push(['ok', 'Capitals only: lowercase keys type your capitals, with or without Caps Lock']);
+  const warned = Object.keys(S.glyphs).map(Number).filter(cp => P[cp] && P[cp].warnings.length);
+  checks.push(warned.length ? ['warn', `${warned.length} file${warned.length === 1 ? '' : 's'} need attention (strokes, text or images): ${warned.slice(0, 14).map(chr).join(' ')}. Click them on the Glyphs tab.`] : ['ok', 'No strokes, live text or images found in your files']);
+  checks.push(S.meta.family.trim() ? (/^[\x20-\x7e]+$/.test(S.meta.family) ? ['ok', `Family name: “${S.meta.family.trim()}”`] : ['warn', 'Family name has non-English characters; the internal PostScript name will drop them.']) : ['bad', 'Give your font a family name.']);
+  if (S.sets.accents && !Object.keys(COMB2SP).some(k => resolve(COMB2SP[k]))) checks.push(['warn', 'Accent marks are on, but none are uploaded yet, so no accented letters can be built.']);
+  if (S.variable.on) checks.push(VAXES.some(a => S.variable.axes[a.tag]) ? ['ok', `Variable font “${varFamily()}” with ${VAXES.filter(a => S.variable.axes[a.tag]).map(a => a.name.toLowerCase()).join(', ')}`] : ['warn', 'Variable font is on, but every axis is switched off.']);
+  else checks.push(['warn', 'No variable font. Turn it on in the Variable tab if you want sliders.']);
+  checks.push(['ok', 'Outlines are cleaned up and their directions fixed, so letters with holes (o, e, A, B) render correctly']);
+  $('#checks').innerHTML = checks.map(([k, t]) => `<li><span class="ic ${k}" aria-hidden="true">${k === 'ok' ? '✓' : '!'}</span><span>${esc(t)}</span></li>`).join('');
+  const ps = psName();
+  $('#packList').innerHTML = [[ps + '.otf', 'Desktop: Mac, Windows, Adobe, Canva, Figma'], [ps + '.ttf', 'Desktop and mobile apps, Office, Cricut'], ['web/' + ps + '.woff', 'For websites'], ['web/stylesheet.css', '@font-face code, ready to paste'], ['specimen.html', 'Open in a browser to see your font'], ['README.txt + LICENSE.txt', 'How to install, and your terms'], ['source/', 'Your SVGs + Type Play project file to keep editing'], ...(S.variable.on ? [['variable/' + varFamily().replace(/[^\x21-\x7e]/g, '') + '[…].ttf', 'Variable font with sliders, plus a web version']] : [])].map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('');
+  $('#exportZip').disabled = $('#exportTtf').disabled = f.glyphs.length < 2;
+}
+function syncInputs() {
+  $$('[data-m]').forEach(i => { if (i.tagName === 'INPUT' && document.activeElement !== i && i.type !== 'checkbox') i.value = M()[i.dataset.m]; });
+  $('#m-overshoot').checked = !!M().overshoot;
+  $$('[data-i]').forEach(i => { if (document.activeElement !== i && i.tagName !== 'SELECT') i.value = S.meta[i.dataset.i] ?? ''; });
+  $('#i-license').value = S.meta.license;
+}
+function render() {
+  $$('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === tab));
+  $$('.view').forEach(v => v.hidden = v.id !== 'v-' + tab);
+  ({ glyphs: renderGlyphs, fit: renderFit, spacing: renderSpacing, langs: renderLangs, variable: renderVariable, test: renderTest, export: renderExport })[tab]();
+  if (selCp != null && !$('#drawer').hidden) renderDrawer();
+}
+
+/* ================= drawer (glyph inspector) ================= */
+function openDrawer(cp) { selCp = cp; $('#drawer').hidden = false; $('#scrim').hidden = false; renderDrawer(); $$('.tile.sel').forEach(t => t.classList.remove('sel')); const t = document.querySelector(`.tile[data-cp="${cp}"]`); if (t) t.classList.add('sel'); }
+function closeDrawer() { $('#drawer').hidden = true; $('#scrim').hidden = true; const c = selCp; selCp = null; const t = document.querySelector(`.tile[data-cp="${c}"]`); if (t) { t.classList.remove('sel'); t.focus(); } }
+function renderDrawer() {
+  const cp = selCp, r = resolve(cp), g = S.glyphs[cp], p = g ? P[cp] : null, m = M();
+  $('#dTitle').textContent = label(cp) + '  ·  U+' + hex(cp);
+  let h = `<div class="dproof">${glyphSVG(r, { guides: true, labels: true, bearings: true, square: true })}${r ? '' : `<div style="position:absolute;inset:0;display:grid;place-items:center;font-size:120px;color:var(--guide)">${esc(label(cp))}</div>`}</div>`;
+  h += `<p style="margin:0 0 12px"><b>${esc(describe(cp))}</b></p>`;
+  if (p && p.error) h += `<div class="note w">${esc(p.error)}</div>`;
+  if (p) for (const w of p.warnings) h += `<div class="note w">${esc(WARN[w] || w)}</div>`;
+  if (g) {
+    const a = g.adj || {};
+    h += `<div class="note">From <b>${esc(g.name || 'your file')}</b></div>
+    <div class="fld"><label for="aAlign">Position</label><select class="f" id="aAlign" data-a="align">${ALIGNS.map(([v, n]) => `<option value="${v}" ${(a.align || 'auto') === v ? 'selected' : ''}>${n}${v === 'auto' ? ' (' + (ALIGNS.find(x => x[0] === catOf(cp)) || ['', ''])[1].toLowerCase() + ')' : ''}</option>`).join('')}</select></div>
+    <div class="two"><div class="fld"><label for="aScale">Size %</label><input class="f" type="number" id="aScale" data-a="scale" value="${a.scale ?? 100}" step="1"></div>
+    <div class="fld"><label for="aDy">Move up / down</label><input class="f" type="number" id="aDy" data-a="dy" value="${a.dy ?? 0}" step="5"></div>
+    <div class="fld"><label for="aL">Left space</label><input class="f" type="number" id="aL" data-a="lsb" value="${a.lsb ?? ''}" placeholder="${m.lsb} (default)"></div>
+    <div class="fld"><label for="aR">Right space</label><input class="f" type="number" id="aR" data-a="rsb" value="${a.rsb ?? ''}" placeholder="${m.rsb} (default)"></div></div>
+    <div class="big-actions"><button class="btn" data-act="replace">Replace SVG</button><button class="btn" data-act="reset">Reset adjustments</button><button class="btn" data-act="remove">Remove</button></div>`;
+  } else if (r) {
+    h += `<div class="note">${esc(r.how || 'Built automatically')}. Upload your own drawing to replace it.</div><button class="btn pri" data-act="replace">Upload my own</button>`;
+  } else {
+    const nd = needs(cp);
+    h += nd.length ? `<div class="note">Type Play can build this automatically once you upload: <b>${nd.map(c => esc(label(c))).join('  ')}</b></div>` : `<div class="note">This one needs its own drawing.</div>`;
+    h += `<button class="btn pri" data-act="replace">Upload SVG for ${esc(label(cp))}</button>`;
+  }
+  if (r) h += `<p style="font-size:13px;color:var(--mute);margin-top:16px">Width ${Math.round(r.advance)} units${r.advance === 0 ? ' (combining mark, sits on the previous letter)' : ''}</p>`;
+  $('#dBody').innerHTML = h;
+}
+
+/* ================= file handling ================= */
+function cpFromName(fname) {
+  let b = fname.replace(/\.svg$/i, '').replace(/\s*\(\d+\)$/, '').replace(/\s+copy$/i, '').trim();
+  let m;
+  if ((m = /^(?:uni|u\+?|0x)([0-9a-f]{4,6})$/i.exec(b))) return parseInt(m[1], 16);
+  const up = /^(?:upper(?:case)?|uc|cap(?:ital)?|big)[\s_-]*([a-z])$/i.exec(b) || /^([a-z])[\s_-]*(?:upper(?:case)?|uc|cap(?:ital)?|big)$/i.exec(b);
+  if (up) return up[1].toUpperCase().codePointAt(0);
+  const lo = /^(?:lower(?:case)?|lc|small|sm)[\s_-]*([a-z])$/i.exec(b) || /^([a-z])[\s_-]*(?:lower(?:case)?|lc|small|sm)$/i.exec(b);
+  if (lo) return lo[1].toLowerCase().codePointAt(0);
+  const tryName = n => { if (AGL[n] != null) return AGL[n]; if ([...n].length === 1) return n.codePointAt(0); const am = /^([A-Za-z])(acute|grave|circumflex|tilde|dieresis|ring|cedilla|caron|breve|macron|dotaccent|ogonek|hungarumlaut|dotbelow)$/.exec(n); if (am) { const c = (am[1] + chr(ACC_NAMES[am[2]])).normalize('NFC'); if ([...c].length === 1) return c.codePointAt(0); } return null; };
+  let r = tryName(b); if (r != null) return r;
+  const toks = b.split(/[\s_\-.]+/).filter(Boolean);
+  if (toks.length > 1) { const last = toks[toks.length - 1]; r = tryName(last); if (r != null && (!/^\d+$/.test(last) || (toks.length === 2 && !/artboard|layer|frame|group|vector|untitled/i.test(toks[0])))) return r; }
+  return null;
+}
+async function addFiles(files, targetCp) {
+  files = [...files].filter(f => /\.svg$/i.test(f.name) || f.type === 'image/svg+xml');
+  if (!files.length) { toast('Please choose SVG files.'); return; }
+  files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const texts = await Promise.all(files.map(f => f.text()));
+  pushUndo();
+  let placed = [], bad = [], warn = 0;
+  const single = files.length === 1;
+  for (let i = 0; i < files.length; i++) {
+    let cp = single && targetCp != null ? targetCp : (cpFromName(files[i].name) ?? (single ? targetCp : null));
+    if (cp == null) cp = nextTarget();
+    if (cp == null) { bad.push(files[i].name + ' (no empty slot)'); continue; }
+    const prev = S.glyphs[cp];
+    S.glyphs[cp] = { svg: texts[i], name: files[i].name, adj: prev ? prev.adj : {} };
+    delete P[cp];
+    const p = ensureParsed(cp);
+    if (!p.fixed.length) { bad.push(files[i].name); if (prev) S.glyphs[cp] = prev; else delete S.glyphs[cp]; delete P[cp]; if (prev) ensureParsed(cp); continue; }
+    if (p.warnings.length) warn++;
+    if (!activeCps().includes(cp)) S.custom.push(cp);
+    placed.push(cp); if (pointer === cp) pointer = null;
+  }
+  changed();
+  if (placed.length === 1 && !bad.length) toast(`${label(placed[0])} added${warn ? ', but check the warning on it' : ''}.`);
+  else if (placed.length) toast(`${placed.length} glyphs added${bad.length ? `, ${bad.length} skipped (no shapes found)` : ''}${warn ? `, ${warn} with warnings` : ''}.`);
+  else toast(bad.length ? `No filled shapes found in ${bad[0]}. Outline the strokes and try again.` : 'Nothing was added.');
+}
+let pickTarget = null;
+function pick(cp) { pickTarget = cp; $('#fileIn').value = ''; $('#fileIn').click(); }
+
+/* ================= export ================= */
+function psName() { return ((S.meta.family || 'Untitled') + '-' + STYLE()[0]).replace(/[^\x21-\x7e]/g, '').replace(/[\[\](){}<>\/%]/g, '') || 'Untitled-Regular'; }
+let DL = null;
+(async () => { try { if (window.claude && claude.use) DL = await claude.use('downloads'); } catch (e) { } })();
+async function saveFile(name, blob) {
+  if (DL) {
+    try { await DL.save({ filename: name, data: blob }); toast('Saved ' + name); return; }
+    catch (e) { const c = e && e.code; if (c === 'declined') { toast('Download cancelled.'); return; } if (c === 'rate_limited') { toast('A download is already waiting for your confirmation.'); return; } if (c === 'host_unavailable') { toast('This app can\'t save files. Open Type Play in a browser on a computer to download.'); return; } }
+  }
+  const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+const glyphFile = cp => (Object.entries(AGL).find(([, v]) => v === cp) || [])[0] || ((cp >= 65 && cp <= 90) ? chr(cp) + '-upper' : (cp >= 97 && cp <= 122) ? chr(cp) + '-lower' : 'uni' + hex(cp));
+async function exportPack() {
+  const f = fontObj(); if (f.glyphs.length < 2) { toast('Upload at least one glyph first.'); return; }
+  const btn = $('#exportZip'); btn.disabled = true; btn.textContent = 'Building…';
+  try {
+    const ttf = FE.buildSfnt(f, 'ttf'), otf = FE.buildSfnt(f, 'otf'), woff = await FE.buildWoff(ttf), ps = ttf.psName;
+    const fam = f.familyName, st = STYLE();
+    const css = `/* ${fam} ${st[0]}, made with Type Play */\n@font-face {\n  font-family: '${fam.replace(/'/g, "\\'")}';\n  src: url('${ps}.woff') format('woff'),\n       url('${ps}.ttf') format('truetype');\n  font-weight: ${st[1]};\n  font-style: ${st[2] ? 'italic' : 'normal'};\n  font-display: swap;\n}\n\n/* Use it: */\n.my-heading { font-family: '${fam.replace(/'/g, "\\'")}', sans-serif; }\n`;
+    const chars = f.glyphs.slice(1).filter(g => !COMB.has(g.cp)).map(g => chr(g.cp)).join('');
+    const spec = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(fam)} specimen</title><style>@font-face{font-family:'Specimen';src:url('web/${ps}.woff') format('woff');}body{margin:0;padding:6vw;font-family:system-ui,sans-serif;color:#151515;background:#fff}h1{font:400 clamp(64px,12vw,180px)/1 'Specimen';margin:0 0 .2em}.m{color:#777;font-size:14px;margin-bottom:48px}.s{font-family:'Specimen';border-top:1px solid #ddd;padding:16px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.g{font-family:'Specimen';font-size:40px;line-height:1.5;word-break:break-all;letter-spacing:.1em;margin-top:48px}textarea{width:100%;font-family:'Specimen';font-size:48px;border:1px solid #ddd;padding:16px;min-height:160px}</style></head><body><h1>${esc(fam)}</h1><div class="m">${esc(st[0])} · ${f.glyphs.length - 1} glyphs · Version ${esc(f.version)}${f.designer ? ' · ' + esc(f.designer) : ''}</div><textarea>The quick brown fox jumps over the lazy dog.</textarea>${[16, 24, 36, 48, 72, 120].map(s => `<div class="s" style="font-size:${s}px">${esc(chars.slice(0, 80))}</div>`).join('')}<div class="g">${esc(chars)}</div></body></html>`;
+    const readme = `${fam} ${st[0]}\nVersion ${f.version}${f.designer ? '\nDesigned by ' + f.designer : ''}\nMade with Type Play (free font maker)\n\nWHAT'S INSIDE\n  ${ps}.otf          Desktop font (best for design apps)\n  ${ps}.ttf          Desktop & app font (widest compatibility)\n  web/${ps}.woff     Web font\n  web/stylesheet.css @font-face code for websites\n  specimen.html      Open in a browser to preview\n  source/            Your original SVGs and the Type Play project file\n\nINSTALL ON MAC\n  Double-click ${ps}.otf, then click "Install Font".\n\nINSTALL ON WINDOWS\n  Right-click ${ps}.otf (or .ttf) and choose "Install" or "Install for all users".\n\nANDROID / IPHONE APPS\n  Most apps (Canva, Phonto, CapCut, etc.) accept the .ttf file: import it from your files.\n\nUSE ON A WEBSITE\n  Upload the web folder and add stylesheet.css to your page.\n\nINSTALLING A NEW VERSION\n  Uninstall the old version first, then restart your design apps, because they cache fonts.\n\nTo keep editing, open source/typeplay-project.json in Type Play.\n`;
+    let vfiles = [], vcss = '', vread = '';
+    if (S.variable.on) {
+      const vf = varFontObj();
+      if (vf) {
+        const vs = FE.buildSfnt(vf, 'ttf'), vw = await FE.buildWoff(vs), vps = vs.psName.split('-')[0], tags = vf.variable.axes.map(a => a.tag).sort().join(',');
+        const ax = t => vf.variable.axes.find(a => a.tag === t);
+        vfiles = [{ name: `${ps}/variable/${vps}[${tags}].ttf`, data: vs.bytes }, { name: `${ps}/web/${vps}-Variable.woff`, data: vw }];
+        vcss = `\n/* Variable font: ${vf.familyName} */\n@font-face {\n  font-family: '${vf.familyName.replace(/'/g, "\\'")}';\n  src: url('${vps}-Variable.woff') format('woff');\n  font-weight: ${ax('wght') ? ax('wght').min + ' ' + ax('wght').max : STYLE()[1]};\n${ax('wdth') ? `  font-stretch: ${ax('wdth').min}% ${ax('wdth').max}%;\n` : ''}  font-style: ${ax('slnt') ? 'oblique 0deg 10deg' : 'normal'};\n  font-display: swap;\n}\n/* Set any axis: */\n.flex { font-family: '${vf.familyName.replace(/'/g, "\\'")}', sans-serif; font-variation-settings: ${vf.variable.axes.map(a => `'${a.tag}' ${a.def}`).join(', ')}; }\n`;
+        vread = `\nVARIABLE FONT\n  variable/${vps}[${tags}].ttf  One file with sliders: ${vf.variable.axes.map(a => ({ wght: 'Weight', wdth: 'Width', slnt: 'Slant', GRAD: 'Grade', ROND: 'Roundness', opsz: 'Optical size' })[a.tag]).join(', ')}.\n  Install it like any font. In Figma, pick "${vf.familyName}", then open Type settings › Variable.\n`;
+      }
+    }
+    const files = [{ name: `${ps}/${ps}.otf`, data: otf.bytes }, { name: `${ps}/${ps}.ttf`, data: ttf.bytes }, { name: `${ps}/web/${ps}.woff`, data: woff }, { name: `${ps}/web/${ps}.ttf`, data: ttf.bytes }, { name: `${ps}/web/stylesheet.css`, data: css + vcss }, { name: `${ps}/specimen.html`, data: spec }, { name: `${ps}/README.txt`, data: readme + vread }, { name: `${ps}/LICENSE.txt`, data: (f.copyright ? f.copyright + '\n\n' : '') + licenseText() + '\n' }, { name: `${ps}/source/typeplay-project.json`, data: JSON.stringify(S) }, ...vfiles];
+    for (const [k, g] of Object.entries(S.glyphs)) files.push({ name: `${ps}/source/svg/${glyphFile(+k)}.svg`, data: g.svg });
+    const z = await FE.zip(files);
+    await saveFile(`${ps}-fontpack.zip`, z);
+  } catch (e) { console.error(e); toast('Export failed: ' + e.message); }
+  finally { btn.disabled = false; btn.textContent = 'Download font pack (.zip)'; }
+}
+async function exportTTF() { const f = fontObj(); if (f.glyphs.length < 2) return; const t = FE.buildSfnt(f, 'ttf'); await saveFile(t.psName + '.ttf', new Blob([t.bytes], { type: 'font/ttf' })); }
+
+/* ================= toast ================= */
+let toastT = null;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 4200); }
+
+/* ================= events ================= */
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.v; try { history.replaceState(null, '', '#' + tab); } catch (_) { } render(); });
+$('#exportTop').addEventListener('click', () => { tab = 'export'; render(); window.scrollTo({ top: 0 }); });
+$('#pickBtn').addEventListener('click', () => pick(nextTarget()));
+$('#skipSlot').addEventListener('click', () => { const ord = guidedOrder(), cur = nextTarget(); const i = ord.indexOf(cur); const nx = ord.slice(i + 1).find(cp => !S.glyphs[cp]); pointer = nx ?? null; renderGuide(); });
+$('#prevSlot').addEventListener('click', () => { const ord = guidedOrder(), cur = nextTarget(); const i = ord.indexOf(cur); const pv = ord.slice(0, Math.max(0, i)).reverse().find(cp => !S.glyphs[cp]); if (pv != null) { pointer = pv; renderGuide(); } });
+$('#fileIn').addEventListener('change', e => { if (e.target.files.length) addFiles(e.target.files, pickTarget); });
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { e.stopPropagation(); if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files, e.dataTransfer.files.length === 1 ? nextTarget() : null); });
+document.addEventListener('dragover', e => { e.preventDefault(); const t = e.target.closest && e.target.closest('.tile'); $$('.tile.dropt').forEach(x => x !== t && x.classList.remove('dropt')); if (t) t.classList.add('dropt'); });
+document.addEventListener('drop', e => { e.preventDefault(); $$('.tile.dropt').forEach(x => x.classList.remove('dropt')); const t = e.target.closest && e.target.closest('.tile'); if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files, t && e.dataTransfer.files.length === 1 ? +t.dataset.cp : null); });
+$('#sections').addEventListener('click', e => { const t = e.target.closest('.tile'); if (t) openDrawer(+t.dataset.cp); });
+$('#filterSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; filter = b.dataset.f; $$('#filterSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderGlyphs(); });
+$('#addForm').addEventListener('submit', e => { e.preventDefault(); const v = $('#addChar').value.trim(); if (!v) return; let cp; const m = /^(?:u\+|uni|0x)([0-9a-f]{4,6})$/i.exec(v); cp = m ? parseInt(m[1], 16) : v.codePointAt(0); if (cp < 33) return; commit(() => { if (!activeCps().includes(cp)) S.custom.push(cp); }); $('#addChar').value = ''; openDrawer(cp); });
+$('#scrim').addEventListener('click', closeDrawer); $('#dClose').addEventListener('click', closeDrawer);
+const stepDrawer = d => { const list = $$('.tile').map(t => +t.dataset.cp); const i = list.indexOf(selCp); const n = list[(i + d + list.length) % list.length]; if (n != null) openDrawer(n); };
+$('#dPrev').addEventListener('click', () => stepDrawer(-1)); $('#dNext').addEventListener('click', () => stepDrawer(1));
+$('#dBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const cp = selCp;
+  if (b.dataset.act === 'replace') pick(cp);
+  if (b.dataset.act === 'remove') { commit(() => { delete S.glyphs[cp]; delete P[cp]; }); toast(label(cp) + ' removed. Undo brings it back.'); }
+  if (b.dataset.act === 'reset') commit(() => { S.glyphs[cp].adj = {}; });
+});
+let adjT = null;
+$('#dBody').addEventListener('input', e => {
+  const i = e.target.closest('[data-a]'); if (!i) return; const cp = selCp, k = i.dataset.a;
+  clearTimeout(adjT); const first = !adjT; adjT = setTimeout(() => adjT = null, 800);
+  if (first) pushUndo();
+  const g = S.glyphs[cp]; if (!g) return; g.adj = { ...g.adj };
+  if (k === 'align') g.adj.align = i.value; else if (i.value === '') delete g.adj[k]; else g.adj[k] = parseFloat(i.value);
+  cache = new Map(); G = {}; persist(); schedulePreview();
+  const pv = $('#dBody .dproof'); if (pv) pv.innerHTML = glyphSVG(resolve(cp), { guides: true, labels: true, bearings: true, square: true });
+  const t = document.querySelector(`.tile[data-cp="${cp}"]`); if (t) t.outerHTML = tileHTML(cp);
+});
+let mT = null;
+document.addEventListener('input', e => {
+  const i = e.target;
+  if (i.dataset.m && i.type === 'number') { const v = parseFloat(i.value); if (isNaN(v)) return; clearTimeout(mT); const first = !mT; mT = setTimeout(() => mT = null, 800); if (first) pushUndo(); S.metrics[i.dataset.m] = v; cache = new Map(); G = {}; persist(); schedulePreview(); if (tab === 'fit') renderFit(); }
+  if (i.dataset.i && i.tagName !== 'SELECT') { S.meta[i.dataset.i] = i.value; persist(); schedulePreview(); clearTimeout(mT); mT = setTimeout(() => { mT = null; if (tab === 'export') { const a = document.activeElement; renderExport(); if (a && a.id) { const n = document.getElementById(a.id); if (n) n.focus(); } } }, 500); }
+  if (i.dataset.kv != null) { S.kern[+i.dataset.kv].v = parseFloat(i.value) || 0; persist(); schedulePreview(); }
+});
+document.addEventListener('change', e => {
+  const i = e.target;
+  if (i.id === 'm-overshoot') commit(() => S.metrics.overshoot = i.checked);
+  if (i.dataset.set) commit(() => { S.sets[i.dataset.set] = i.checked; if (i.checked && ['western', 'african', 'central', 'vietnamese', 'greek'].includes(i.dataset.set)) S.sets.accents = true; });
+  if (i.dataset.auto) commit(() => S.auto[i.dataset.auto] = i.checked);
+  if (i.tagName === 'SELECT' && i.dataset.i) commit(() => S.meta[i.dataset.i] = i.value);
+});
+$('#caseSeg').addEventListener('click', e => { const b = e.target.closest('[data-case]'); if (b && b.dataset.case !== S.caseMode) { commit(() => S.caseMode = b.dataset.case); toast(S.caseMode === 'upper' ? 'Capitals only: lowercase now types your capitals.' : 'Upper and lowercase: lowercase slots are back.'); } });
+$('#varOn').addEventListener('change', e => commit(() => S.variable.on = e.target.checked));
+$('#varFam').addEventListener('input', e => { S.variable.family = e.target.value; persist(); scheduleVar(); });
+$('#varAxes').addEventListener('change', e => { const t = e.target.dataset.axon; if (t) commit(() => S.variable.axes[t] = e.target.checked); });
+$('#varAxes').addEventListener('input', e => { const t = e.target.dataset.axr || e.target.dataset.axv; if (!t) return; const a = VAXES.find(x => x.tag === t); let v = parseFloat(e.target.value); if (isNaN(v)) return; v = Math.max(a.min, Math.min(a.max, v)); setAxis(t, v); });
+$('#varReset').addEventListener('click', () => { for (const k of Object.keys(VV)) delete VV[k]; renderVariable(); });
+$('#varInst').addEventListener('click', e => { const b = e.target.closest('[data-vi]'); if (!b) return; for (const k of Object.keys(VV)) delete VV[k]; const o = renderVariable.names[+b.dataset.vi][1]; for (const [k, v] of Object.entries(o)) if (S.variable.axes[k]) setAxis(k, v); renderVariable(); });
+$('#modes').addEventListener('click', e => { const b = e.target.closest('.mode'); if (b) commit(() => S.metrics.mode = b.dataset.m); });
+$('#kernForm').addEventListener('submit', e => { e.preventDefault(); const a = $('#kA').value.trim(), b = $('#kB').value.trim(), v = parseFloat($('#kV').value) || 0; if (!a || !b) { toast('Type a left and a right character.'); return; } commit(() => { const ex = S.kern.find(k => k.a === a && k.b === b); if (ex) ex.v = v; else S.kern.push({ a: [...a][0], b: [...b][0], v }); }); $('#kA').value = $('#kB').value = ''; $('#kA').focus(); });
+$('#kernChips').addEventListener('click', e => { const b = e.target.closest('[data-kp]'); if (!b) return; const p = [...b.dataset.kp]; commit(() => S.kern.push({ a: p[0], b: p[1], v: /[.,]/.test(p[1]) ? -80 : -60 })); });
+$('#kernRows').addEventListener('click', e => { const b = e.target.closest('[data-kd]'); if (b) commit(() => S.kern.splice(+b.dataset.kd, 1)); });
+$('#presets').addEventListener('click', e => { const b = e.target.closest('[data-pre]'); if (b) $('#tester').value = PRESETS[+b.dataset.pre][1]; });
+$('#tSize').addEventListener('input', e => document.documentElement.style.setProperty('--tsz', e.target.value + 'px'));
+$('#tLh').addEventListener('input', e => document.documentElement.style.setProperty('--tlh', e.target.value));
+$('#liveSize').addEventListener('input', e => document.documentElement.style.setProperty('--lsz', e.target.value + 'px'));
+$('#liveText').addEventListener('input', () => { if (tab === 'test') renderTest(); });
+$('#exportZip').addEventListener('click', exportPack); $('#exportTtf').addEventListener('click', exportTTF);
+$('#undoBtn').addEventListener('click', undo);
+let newT = null;
+$('#newBtn').addEventListener('click', () => {
+  const b = $('#newBtn');
+  if (!b.classList.contains('armed')) { b.classList.add('armed'); b.querySelector('.tx').textContent = 'Tap again to clear'; toast('This clears every letter and setting. Save your project first if you want to keep it.'); clearTimeout(newT); newT = setTimeout(() => { b.classList.remove('armed'); b.querySelector('.tx').textContent = 'New font'; }, 4000); return; }
+  clearTimeout(newT); b.classList.remove('armed'); b.querySelector('.tx').textContent = 'New font';
+  pushUndo(); load(DEF()); persist(); pointer = null; tab = 'glyphs'; render(); toast('Fresh start. Undo brings your old font back.');
+});
+$('#saveBtn').addEventListener('click', () => saveFile(psName() + '.typeplay.json', new Blob([JSON.stringify(S)], { type: 'application/json' })));
+$('#openBtn').addEventListener('click', () => { $('#projIn').value = ''; $('#projIn').click(); });
+$('#projIn').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; try { const o = JSON.parse(await f.text()); load(o); pushUndo(); toast('Project opened: ' + S.meta.family); } catch (err) { toast('That file isn\'t a Type Play project.'); } });
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !e.shiftKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); undo(); }
+  if (e.key === 'Escape' && !$('#drawer').hidden) closeDrawer();
+  if (!$('#drawer').hidden && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { if (e.key === 'ArrowRight') stepDrawer(1); if (e.key === 'ArrowLeft') stepDrawer(-1); }
+});
+
+function load(o) {
+  const d = DEF();
+  S = { ...d, ...o, meta: { ...d.meta, ...(o.meta || {}) }, metrics: { ...d.metrics, ...(o.metrics || {}) }, sets: { ...d.sets, ...(o.sets || {}), basic: true }, auto: { ...d.auto, ...(o.auto || {}) }, glyphs: o.glyphs || {}, kern: o.kern || [], custom: o.custom || [], variable: { ...d.variable, ...(o.variable || {}), axes: { ...d.variable.axes, ...((o.variable || {}).axes || {}) } } };
+  for (const k of Object.keys(P)) delete P[k];
+  for (const k of Object.keys(S.glyphs)) ensureParsed(+k);
+  changed(false);
+}
+
+/* ================= boot ================= */
+{ const h = location.hash.slice(1); if (['glyphs', 'fit', 'spacing', 'langs', 'variable', 'test', 'export'].includes(h)) tab = h; }
+try { const s = localStorage.getItem('typeplay-project-v1'); if (s) { load(JSON.parse(s)); } else changed(false); } catch (e) { changed(false); }
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['glyphs', 'fit', 'spacing', 'langs', 'variable', 'test', 'export'].includes(h) && h !== tab) { tab = h; render(); } });
+}
+
+</script>
+</body>
+</html>
